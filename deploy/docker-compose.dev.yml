@@ -1,0 +1,102 @@
+# ============================================
+# MisenHR — Development Docker Compose
+# ============================================
+# Usage: docker compose -f deploy/docker-compose.dev.yml up
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: misenhr-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-misenhr}
+      POSTGRES_USER: ${POSTGRES_USER:-misenhr_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-misenhr_secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-misenhr_user} -d ${POSTGRES_DB:-misenhr}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: misenhr-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Server (hot-reload via volume mount)
+  api:
+    build:
+      context: ../Server
+      dockerfile: Dockerfile
+      target: deps
+    container_name: misenhr-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-misenhr}
+      DB_USER: ${POSTGRES_USER:-misenhr_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-misenhr_secret}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-misenhr}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-jwt-refresh-secret-misenhr}
+      CORS_ORIGIN: http://localhost:5300
+    volumes:
+      - ../Server/src:/app/src
+      - ../Server/package.json:/app/package.json
+    working_dir: /app
+    command: npx ts-node-dev --respawn --transpile-only src/server.ts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Web Frontend (hot-reload via volume mount)
+  web:
+    build:
+      context: ../Web
+      dockerfile: Dockerfile
+      target: deps
+    container_name: misenhr-web
+    restart: unless-stopped
+    ports:
+      - "5300:5300"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_SOCKET_URL: http://localhost:3000
+    volumes:
+      - ../Web/src:/app/src
+      - ../Web/public:/app/public
+      - ../Web/package.json:/app/package.json
+      - ../Web/next.config.ts:/app/next.config.ts
+      - ../Web/tsconfig.json:/app/tsconfig.json
+      - ../Web/postcss.config.mjs:/app/postcss.config.mjs
+    working_dir: /app
+    command: npx next dev -p 5300
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_data:
