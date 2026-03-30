@@ -1,0 +1,197 @@
+@use '@/styles/design-system' as ds;
+
+// ── Base ──
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: ds.$space-2;
+    font-weight: ds.$font-weight-semibold;
+    border-radius: ds.$radius-lg;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all ds.$transition-base;
+    white-space: nowrap;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+// ── Sizes ──
+.sm {
+    padding: ds.$space-2 ds.$space-4;
+    font-size: ds.$font-size-sm;
+}
+
+.md {
+    padding: ds.$space-3 ds.$space-6;
+    font-size: ds.$font-size-base;
+}
+
+.lg {
+    padding: ds.$space-4 ds.$space-8;
+    font-size: ds.$font-size-lg;
+}
+
+// ── Variants ──
+.primary {
+    background: linear-gradient(135deg, ds.$brand-600 0%, ds.$brand-500 100%);
+    color: ds.$text-inverse;
+    box-shadow: ds.$shadow-sm;
+
+    &:hover:not(:disabled) {
+        background: linear-gradient(135deg, ds.$brand-700 0%, ds.$brand-600 100%);
+        box-shadow: ds.$shadow-md;
+        transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(0);
+    }
+}
+
+.secondary {
+    background: ds.$neutral-100;
+    color: ds.$neutral-700;
+    border-color: ds.$border-default;
+
+    &:hover:not(:disabled) {
+        background: ds.$neutral-200;
+        border-color: ds.$border-hover;
+    }
+}
+
+.danger {
+    background: linear-gradient(135deg, ds.$error 0%, ds.$error-bg-dark 100%);
+    color: ds.$text-inverse;
+    box-shadow: ds.$shadow-sm;
+
+    &:hover:not(:disabled) {
+        box-shadow: 0 4px 12px rgba(ds.$error, 0.35);
+        transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(0);
+    }
+}
+
+.success {
+    background: linear-gradient(135deg, ds.$success 0%, ds.$success-bg-dark 100%);
+    color: ds.$text-inverse;
+    box-shadow: ds.$shadow-sm;
+
+    &:hover:not(:disabled) {
+        box-shadow: 0 4px 12px rgba(ds.$success, 0.35);
+        transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(0);
+    }
+}
+
+.warning {
+    background: linear-gradient(135deg, ds.$warning 0%, ds.$warning-bg-dark 100%);
+    color: ds.$text-inverse;
+    box-shadow: ds.$shadow-sm;
+
+    &:hover:not(:disabled) {
+        box-shadow: 0 4px 12px rgba(ds.$warning, 0.35);
+        transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(0);
+    }
+}
+
+.ghost {
+    background: transparent;
+    color: ds.$text-secondary;
+    border-color: transparent;
+
+    &:hover:not(:disabled) {
+        background: ds.$surface-hover;
+        color: ds.$text-primary;
+        border-color: ds.$border-default;
+    }
+}
+
+// ── Icon ──
+.icon {
+    width: 1.25em;
+    height: 1.25em;
+    flex-shrink: 0;
+}
+
+.spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+// ── Icon Button ──
+.iconButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: ds.$radius-md;
+    border: none;
+    cursor: pointer;
+    transition: all ds.$transition-fast;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.iconsm { padding: ds.$space-1; }
+.iconmd { padding: ds.$space-2; }
+.iconlg { padding: ds.$space-3; }
+
+.iconprimary {
+    color: ds.$brand-600;
+    background: transparent;
+    &:hover:not(:disabled) { background: ds.$brand-50; }
+}
+
+.iconsecondary {
+    color: ds.$neutral-600;
+    background: transparent;
+    &:hover:not(:disabled) { background: ds.$neutral-100; }
+}
+
+.icondanger {
+    color: ds.$error;
+    background: transparent;
+    &:hover:not(:disabled) { background: rgba(ds.$error, 0.05); }
+}
+
+.iconsuccess {
+    color: ds.$success;
+    background: transparent;
+    &:hover:not(:disabled) { background: rgba(ds.$success, 0.05); }
+}
+
+.iconwarning {
+    color: ds.$warning;
+    background: transparent;
+    &:hover:not(:disabled) { background: rgba(ds.$warning, 0.05); }
+}
+
+.iconghost {
+    color: ds.$neutral-600;
+    background: transparent;
+    &:hover:not(:disabled) { background: ds.$neutral-100; }
+}

@@ -1,0 +1,254 @@
+@use '@/styles/design-system' as ds;
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ds.$surface-page;
+}
+
+.container {
+  display: flex;
+  width: 100%;
+  max-width: 960px;
+  min-height: 560px;
+  margin: ds.$space-4;
+  border-radius: ds.$radius-xl;
+  overflow: hidden;
+  box-shadow: ds.$shadow-xl;
+  background: ds.$surface-card;
+
+  @media (max-width: ds.$bp-md) {
+    flex-direction: column;
+    max-width: 440px;
+  }
+}
+
+// ── Branding (left) ──
+.branding {
+  flex: 1;
+  background: linear-gradient(135deg, ds.$neutral-900 0%, ds.$neutral-800 50%, ds.$brand-900 100%);
+  padding: ds.$space-10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+
+  @media (max-width: ds.$bp-md) {
+    padding: ds.$space-6;
+  }
+}
+
+.brandContent {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-4;
+}
+
+.logo {
+  @include ds.avatar(56px);
+  background: linear-gradient(135deg, ds.$brand-400 0%, ds.$brand-600 100%);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.brandTitle {
+  font-size: ds.$font-size-3xl;
+  font-weight: ds.$font-weight-bold;
+  letter-spacing: -0.02em;
+}
+
+.brandSubtitle {
+  font-size: ds.$font-size-base;
+  color: ds.$neutral-400;
+  line-height: ds.$line-height-relaxed;
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-3;
+  margin-top: ds.$space-4;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  font-size: ds.$font-size-sm;
+  color: ds.$neutral-300;
+
+  span:first-child {
+    font-size: 18px;
+  }
+}
+
+// ── Form (right) ──
+.formSide {
+  flex: 1;
+  padding: ds.$space-10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  @media (max-width: ds.$bp-md) {
+    padding: ds.$space-6;
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-4;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.formTitle {
+  font-size: ds.$font-size-2xl;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+}
+
+.formSubtitle {
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+  margin-top: -(ds.$space-2);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  padding: ds.$space-3;
+  background: rgba(ds.$error, 0.08);
+  border: 1px solid rgba(ds.$error, 0.2);
+  border-radius: ds.$radius-md;
+  color: ds.$error-text-dark;
+  font-size: ds.$font-size-sm;
+
+  @include ds.motion-safe {
+    animation: shake 0.3s ease;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+
+  label {
+    @include ds.form-label;
+  }
+
+  input {
+    @include ds.form-input;
+    padding: ds.$space-3 ds.$space-4;
+  }
+}
+
+.passwordWrap {
+  position: relative;
+
+  input {
+    width: 100%;
+    padding-right: 46px;
+  }
+}
+
+.passwordToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 50%;
+  right: ds.$space-2;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: ds.$text-secondary;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: ds.$radius-sm;
+  transition: background ds.$transition-fast, color ds.$transition-fast;
+
+  &:hover {
+    background: ds.$surface-hover;
+    color: ds.$text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ds.$brand-500;
+    outline-offset: 1px;
+  }
+}
+
+.remember {
+  label {
+    display: flex;
+    align-items: center;
+    gap: ds.$space-2;
+    font-size: ds.$font-size-sm;
+    color: ds.$text-secondary;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: ds.$brand-500;
+    }
+  }
+}
+
+.submitBtn {
+  @include ds.btn-primary;
+  width: 100%;
+  justify-content: center;
+  padding: ds.$space-3;
+  font-size: ds.$font-size-base;
+  font-weight: ds.$font-weight-semibold;
+  margin-top: ds.$space-2;
+  background: linear-gradient(135deg, ds.$brand-500 0%, ds.$brand-700 100%);
+  border-radius: ds.$radius-lg;
+  transition: all ds.$transition-base;
+
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, ds.$brand-600 0%, ds.$brand-800 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(ds.$brand-500, 0.35);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.btnSpinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.footer {
+  text-align: center;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+  margin-top: ds.$space-8;
+}

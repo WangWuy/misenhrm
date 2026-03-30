@@ -1,0 +1,109 @@
+@use '@/styles/design-system' as ds;
+
+.page { @include ds.admin-page; max-width: 640px; }
+
+.card {
+  @include ds.card-base;
+  padding: ds.$space-6;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-5;
+}
+
+.cardTitle {
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+  padding-bottom: ds.$space-3;
+  border-bottom: 1px solid ds.$border-default;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+}
+
+.label {
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-secondary;
+}
+
+.input {
+  @include ds.form-input;
+}
+
+.readOnly {
+  background: ds.$neutral-50;
+  color: ds.$text-secondary;
+  cursor: not-allowed;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: ds.$space-4;
+}
+
+.success {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  padding: ds.$space-3 ds.$space-4;
+  background: rgba(ds.$success, 0.08);
+  border: 1px solid rgba(ds.$success, 0.2);
+  border-radius: ds.$radius-md;
+  color: ds.$success-text-dark;
+  font-size: ds.$font-size-sm;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  padding: ds.$space-3 ds.$space-4;
+  background: rgba(ds.$error, 0.06);
+  border: 1px solid rgba(ds.$error, 0.2);
+  border-radius: ds.$radius-md;
+  color: ds.$error-text-dark;
+  font-size: ds.$font-size-sm;
+}
+
+.btnSave {
+  @include ds.btn-primary;
+  align-self: flex-start;
+}
+
+.btnPassword {
+  @include ds.btn-base;
+  background: rgba(ds.$warning, 0.08);
+  color: ds.$warning-text-dark;
+  border: 1px solid rgba(ds.$warning, 0.2);
+  align-self: flex-start;
+
+  &:hover:not(:disabled) {
+    background: rgba(ds.$warning, 0.15);
+    border-color: rgba(ds.$warning, 0.4);
+  }
+}
+
+.loading { @include ds.loading-container; min-height: 30vh; }
+.spinner {
+  width: 28px; height: 28px;
+  border: 3px solid ds.$border-default;
+  border-top-color: ds.$brand-500;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btnSpinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}

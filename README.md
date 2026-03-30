@@ -6,7 +6,7 @@
 
 | Layer | Technology |
 |-------|-----------|
-| Web | Next.js 16 + React 19 + Tailwind CSS v4 |
+| Web | Next.js 16 + React 19 + SCSS Module + Design System |
 | Server | Node.js 20 + Express + TypeScript + Sequelize |
 | Database | PostgreSQL 16 |
 | Cache | Redis 7 |

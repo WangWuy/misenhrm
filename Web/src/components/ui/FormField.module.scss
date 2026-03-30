@@ -1,0 +1,44 @@
+@use '@/styles/design-system' as ds;
+
+.field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: ds.$space-5;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.label {
+    display: flex;
+    align-items: center;
+    font-size: ds.$font-size-sm;
+    font-weight: ds.$font-weight-semibold;
+    color: ds.$neutral-700;
+    margin-bottom: ds.$space-2;
+}
+
+.labelText {
+    display: inline-flex;
+    align-items: center;
+}
+
+.required {
+    color: ds.$error;
+    margin-left: ds.$space-1;
+}
+
+.helpText {
+    margin-top: ds.$space-2;
+    font-size: ds.$font-size-xs;
+    color: ds.$text-secondary;
+    line-height: ds.$line-height-normal;
+}
+
+.errorText {
+    margin-top: ds.$space-2;
+    font-size: ds.$font-size-xs;
+    color: ds.$error;
+    font-weight: ds.$font-weight-medium;
+}

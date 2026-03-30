@@ -1,0 +1,196 @@
+@use '@/styles/design-system' as ds;
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    animation: fadeIn 0.2s ease;
+    padding: ds.$space-3;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal {
+    position: relative;
+    background: ds.$surface-card;
+    border-radius: ds.$radius-lg;
+    padding: ds.$space-5 ds.$space-6;
+    max-width: 360px;
+    width: 100%;
+    box-shadow:
+        0 16px 48px -8px rgba(0, 0, 0, 0.18),
+        0 0 0 1px rgba(0, 0, 0, 0.08);
+    animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    &:focus { outline: none; }
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.closeButton {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 6px;
+    background: transparent;
+    border: none;
+    border-radius: ds.$radius-sm;
+    cursor: pointer;
+    transition: all ds.$transition-fast;
+    color: ds.$text-tertiary;
+
+    &:hover {
+        background: ds.$surface-hover;
+        color: ds.$text-primary;
+    }
+
+    &:focus-visible {
+        outline: 2px solid ds.$brand-500;
+        outline-offset: 2px;
+    }
+}
+
+.closeIcon {
+    width: 16px;
+    height: 16px;
+}
+
+.iconWrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    animation: scaleIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s backwards;
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.icon {
+    width: 24px;
+    height: 24px;
+}
+
+.title {
+    margin: 0 0 ds.$space-2;
+    font-size: ds.$font-size-base;
+    font-weight: ds.$font-weight-bold;
+    text-align: center;
+    color: ds.$text-primary;
+}
+
+.message {
+    margin: 0 0 18px;
+    font-size: ds.$font-size-sm;
+    line-height: ds.$line-height-normal;
+    text-align: center;
+    color: ds.$text-secondary;
+}
+
+.actions {
+    display: flex;
+    gap: ds.$space-2;
+}
+
+.cancelButton,
+.confirmButton {
+    flex: 1;
+    padding: ds.$space-2 ds.$space-4;
+    font-size: ds.$font-size-sm;
+    font-weight: ds.$font-weight-semibold;
+    border: none;
+    border-radius: ds.$radius-md;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+}
+
+.cancelButton {
+    background: ds.$neutral-100;
+    color: ds.$neutral-700;
+
+    &:hover {
+        background: ds.$neutral-200;
+        transform: translateY(-1px);
+    }
+}
+
+.confirmButton {
+    color: ds.$text-inverse;
+}
+
+// Variants
+.danger {
+    .iconWrapper { background: rgba(ds.$error, 0.1); }
+    .icon { color: ds.$error; }
+    .confirmButton {
+        background: ds.$error;
+        &:hover {
+            background: ds.$error-bg-dark;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px -4px rgba(ds.$error, 0.35);
+        }
+    }
+}
+
+.warning {
+    .iconWrapper { background: rgba(ds.$warning, 0.15); }
+    .icon { color: ds.$warning; }
+    .confirmButton {
+        background: ds.$warning;
+        &:hover {
+            background: ds.$warning-bg-dark;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px -4px rgba(ds.$warning, 0.35);
+        }
+    }
+}
+
+.info {
+    .iconWrapper { background: rgba(ds.$info, 0.1); }
+    .icon { color: ds.$info; }
+    .confirmButton {
+        background: ds.$info;
+        &:hover {
+            background: darken(#3b82f6, 10%);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px -4px rgba(ds.$info, 0.35);
+        }
+    }
+}
+
+// Reduced motion
+@media (prefers-reduced-motion: reduce) {
+    .overlay, .modal, .iconWrapper {
+        animation: none;
+    }
+
+    .cancelButton, .confirmButton {
+        &:hover, &:active {
+            transform: none;
+        }
+    }
+}

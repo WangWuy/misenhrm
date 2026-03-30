@@ -1,0 +1,696 @@
+@use '@/styles/design-system' as ds;
+
+.page {
+  @include ds.admin-page;
+  min-width: 0;
+}
+
+.viewModeTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: ds.$space-1;
+  padding: ds.$space-1;
+  border-radius: ds.$radius-full;
+  background: ds.$neutral-100;
+  margin-bottom: ds.$space-4;
+}
+
+.viewModeTab {
+  @include ds.btn-base;
+  min-width: 110px;
+  justify-content: center;
+  padding: ds.$space-2 ds.$space-4;
+  border-radius: ds.$radius-full;
+  color: ds.$text-secondary;
+  background: transparent;
+}
+
+.viewModeTabActive {
+  background: ds.$surface-card;
+  color: ds.$text-primary;
+  box-shadow: ds.$shadow-sm;
+}
+
+// ── Filters ──
+.filters {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  flex-wrap: wrap;
+  margin-bottom: ds.$space-4;
+}
+
+.monthPicker {
+  @include ds.admin-filter-select;
+}
+
+// ── Filter Bar ──
+.filterSearch {
+  height: 34px;
+  padding: 0 ds.$space-3;
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-card;
+  color: ds.$text-primary;
+  font-size: ds.$font-size-sm;
+  min-width: 200px;
+  outline: none;
+  transition: border-color ds.$transition-fast;
+
+  &:focus {
+    border-color: ds.$brand-400;
+    box-shadow: 0 0 0 2px rgb(from ds.$brand-500 r g b / 0.12);
+  }
+
+  &::placeholder { color: ds.$text-tertiary; }
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: ds.$space-1;
+  align-items: center;
+}
+
+.filterChip {
+  height: 28px;
+  padding: 0 ds.$space-2;
+  border: 1.5px solid ds.$border-default;
+  border-radius: 100px;
+  background: ds.$surface-card;
+  color: ds.$text-secondary;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all ds.$transition-fast;
+  white-space: nowrap;
+
+  &:hover { border-color: ds.$text-secondary; color: ds.$text-primary; }
+}
+
+.filterChipActive {
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.filterWeek,
+.filterRole,
+.filterDatePicker {
+  @include ds.admin-filter-select;
+  height: 34px;
+  font-size: ds.$font-size-sm;
+}
+
+.filterQuickBtn {
+  height: 34px;
+  padding: 0 ds.$space-3;
+  border: 1.5px solid ds.$border-default;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-card;
+  color: ds.$text-secondary;
+  font-size: ds.$font-size-sm;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all ds.$transition-fast;
+
+  &:hover { border-color: #d97706; color: #d97706; }
+}
+
+.filterQuickBtnActive {
+  border-color: #d97706 !important;
+  background: #fffbeb !important;
+  color: #d97706 !important;
+  font-weight: 600;
+}
+
+.filterReset {
+  height: 28px;
+  padding: 0 ds.$space-2;
+  border: 1.5px solid #dc2626;
+  border-radius: 100px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all ds.$transition-fast;
+
+  &:hover { background: #dc2626; color: #fff; }
+}
+
+// ── Day Summary View ──
+.dayViewGrid {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+  padding: ds.$space-3 0;
+}
+
+.dayViewRow {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  padding: ds.$space-2 ds.$space-3;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-card;
+  border: 1px solid ds.$border-default;
+  border-left-width: 3px;
+  transition: background ds.$transition-fast;
+
+  &:hover { background: ds.$surface-hover; }
+}
+
+.dayViewName {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  min-width: 0;
+}
+
+.dayViewTimes {
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+  white-space: nowrap;
+}
+
+.dayViewStatus {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px ds.$space-2;
+  border-radius: 100px;
+  white-space: nowrap;
+}
+
+// ── Actions ──
+.actions {
+  display: flex;
+  gap: ds.$space-2;
+}
+
+.btnSync {
+  @include ds.btn-secondary;
+  font-size: ds.$font-size-xs;
+}
+
+.btnExport {
+  @include ds.admin-create-button;
+  font-size: ds.$font-size-xs;
+}
+
+.btnViewShift {
+  @include ds.btn-secondary;
+  font-size: ds.$font-size-xs;
+}
+
+// ── Loading / Error ──
+.loading {
+  @include ds.loading-container;
+  min-height: 30vh;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid ds.$border-default;
+  border-top-color: ds.$brand-500;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error {
+  @include ds.admin-error-message;
+}
+
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: ds.$space-3;
+  margin-bottom: ds.$space-4;
+}
+
+.summaryCard {
+  @include ds.card-base;
+  padding: ds.$space-4;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+}
+
+.summaryValue {
+  font-size: ds.$font-size-2xl;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+}
+
+.summaryLabel {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.sectionBlock {
+  @include ds.card-base;
+  padding: ds.$space-4;
+  margin-bottom: ds.$space-4;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ds.$space-3;
+  margin-bottom: ds.$space-3;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: ds.$font-size-base;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.sectionSubtitle {
+  margin: ds.$space-1 0 0;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-tertiary;
+}
+
+.employeeTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: ds.$space-2;
+}
+
+.employeeTab {
+  @include ds.btn-base;
+  min-width: 180px;
+  align-items: flex-start;
+  flex-direction: column;
+  background: ds.$surface-card;
+  border: 1px solid ds.$border-default;
+  color: ds.$text-primary;
+  text-align: left;
+}
+
+.employeeTabActive {
+  background: rgba(ds.$brand-500, 0.08);
+  border-color: rgba(ds.$brand-500, 0.3);
+  box-shadow: 0 0 0 1px rgba(ds.$brand-500, 0.1);
+}
+
+.employeeTabMeta,
+.selectorEmpty {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+}
+
+.recentHistory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: ds.$space-3;
+}
+
+.recentCard {
+  @include ds.card-base;
+  padding: ds.$space-4;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-3;
+  cursor: pointer;
+  text-align: left;
+  transition: transform ds.$transition-fast, box-shadow ds.$transition-fast;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: ds.$shadow-md;
+  }
+}
+
+.recentHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: ds.$space-2;
+  align-items: flex-start;
+}
+
+.recentLabel {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.recentDay {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+}
+
+.recentSummary {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+}
+
+.recentLogList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: ds.$space-2;
+}
+
+.recentLogItem {
+  padding: ds.$space-1 ds.$space-2;
+  border-radius: ds.$radius-full;
+  background: ds.$neutral-100;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-primary;
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+}
+
+.recentEmpty {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+}
+
+// ── Timesheet grid ──
+.gridWrapper {
+  @include ds.admin-table-wrapper;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gridScroll {
+  overflow: auto;
+  flex: 1;
+  cursor: grab;
+
+  &::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  &:hover::-webkit-scrollbar {
+    height: 14px;
+    width: 14px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: ds.$neutral-300;
+    border-radius: ds.$radius-full;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+
+    &:hover {
+      background-color: ds.$neutral-400;
+    }
+  }
+}
+
+.isDragging {
+  cursor: grabbing !important;
+  user-select: none;
+
+  * {
+    cursor: grabbing !important;
+  }
+}
+
+.grid {
+  width: max-content;
+  min-width: 100%;
+  font-size: ds.$font-size-xs;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th, td {
+    padding: ds.$space-2;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 1px solid ds.$neutral-100;
+    border-right: 1px solid ds.$neutral-100;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: ds.$neutral-50;
+    z-index: 2;
+    font-weight: ds.$font-weight-medium;
+    color: ds.$text-secondary;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  tbody tr:hover {
+    td { background-color: rgba(ds.$brand-50, 0.5); }
+  }
+}
+
+// ── Sticky columns ──
+.stickyCol {
+  position: sticky !important;
+  left: 0;
+  z-index: 3 !important;
+  background: ds.$surface-card !important;
+  min-width: 160px;
+  text-align: left !important;
+  border-right: 2px solid ds.$border-default !important;
+}
+
+.empCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.empName {
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-primary;
+  font-size: ds.$font-size-xs;
+}
+
+.empCode {
+  color: ds.$text-tertiary;
+  font-size: 10px;
+}
+
+// ── Day cells ──
+.dayCol {
+  min-width: 72px;
+}
+
+.dayCell {
+  min-width: 72px;
+  font-size: 10px;
+  transition: background ds.$transition-fast, color ds.$transition-fast;
+  cursor: default;
+  vertical-align: middle;
+  padding: ds.$space-1 ds.$space-2 !important;
+}
+
+.dayCellContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.dayCellTime {
+  font-size: 9px;
+  color: inherit;
+  opacity: 0.75;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.dayCellHours {
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dayCellClickable {
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(0.92);
+    outline: 2px solid ds.$brand-400;
+    outline-offset: -2px;
+    border-radius: 2px;
+  }
+}
+
+// ── Summary ──
+.summaryCol {
+  min-width: 50px;
+  background: ds.$neutral-50;
+  font-weight: ds.$font-weight-semibold !important;
+}
+
+.summaryCell {
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+  background: ds.$neutral-50;
+}
+
+.empty {
+  text-align: center !important;
+  padding: ds.$space-10 !important;
+  color: ds.$text-tertiary;
+}
+
+.personalTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: ds.$font-size-sm;
+
+  th, td {
+    padding: ds.$space-3 ds.$space-4;
+    border-bottom: 1px solid ds.$neutral-100;
+    text-align: left;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: ds.$neutral-50;
+    z-index: 1;
+    font-weight: ds.$font-weight-medium;
+    color: ds.$text-secondary;
+    font-size: ds.$font-size-xs;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}
+
+.personalRowClickable {
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(ds.$brand-50, 0.4);
+  }
+}
+
+.personalRowMuted {
+  cursor: default;
+}
+
+.personalStatus {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 ds.$space-3;
+  border-radius: ds.$radius-full;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  background: ds.$neutral-100;
+  color: ds.$text-primary;
+}
+
+.personalStatusMuted {
+  background: ds.$neutral-50;
+  color: ds.$text-tertiary;
+}
+
+@media (max-width: 768px) {
+  .employeeTab {
+    min-width: 100%;
+  }
+}
+
+// ── Shift link button ──
+.btnShiftLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  border-radius: ds.$radius-sm;
+  cursor: pointer;
+  font-size: 13px;
+  opacity: 0.5;
+  transition: opacity ds.$transition-fast;
+  padding: 0;
+
+  &:hover { opacity: 1; }
+}
+
+// ── Shift panel (slide-in overlay) ──
+.shiftOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.shiftPanel {
+  width: 100%;
+  max-width: 700px;
+  height: 100%;
+  background: ds.$surface-card;
+  display: flex;
+  flex-direction: column;
+  animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow: hidden;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(60px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.shiftPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: ds.$space-4 ds.$space-5;
+  border-bottom: 1px solid ds.$border-default;
+  flex-shrink: 0;
+  background: ds.$neutral-50;
+}
+
+.shiftPanelTitle {
+  margin: 0;
+  font-size: ds.$font-size-base;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.shiftCloseBtn {
+  @include ds.btn-ghost;
+  padding: ds.$space-1 ds.$space-3;
+  font-size: ds.$font-size-lg;
+}
+
+.shiftPanelBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: ds.$space-4 ds.$space-5;
+}

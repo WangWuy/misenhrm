@@ -1,0 +1,204 @@
+@use '@/styles/design-system' as ds;
+
+.wrapper {
+  @include ds.admin-table-wrapper;
+  overflow: hidden;
+}
+
+.scroll {
+  overflow: auto;
+  cursor: grab;
+
+  &::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: ds.$neutral-300;
+    border-radius: ds.$radius-full;
+  }
+}
+
+.grid {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11px;
+
+  th,
+  td {
+    border-right: 1px solid ds.$neutral-100;
+    border-bottom: 1px solid ds.$neutral-100;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: ds.$neutral-50;
+    color: ds.$text-secondary;
+    font-weight: ds.$font-weight-semibold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: ds.$space-2;
+    text-align: center;
+  }
+}
+
+.stickyCol {
+  position: sticky !important;
+  left: 0;
+  z-index: 3 !important;
+  min-width: 180px;
+  background: ds.$surface-card !important;
+  border-right: 2px solid ds.$border-default !important;
+  text-align: left;
+  padding: ds.$space-3;
+}
+
+.employeeCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.employeeName {
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.employeeCode {
+  font-size: 10px;
+  color: ds.$text-tertiary;
+}
+
+.focusRow .stickyCol {
+  background: rgba(ds.$brand-500, 0.08) !important;
+}
+
+.dayCol {
+  min-width: 104px;
+}
+
+.dayCellWrap {
+  padding: ds.$space-1;
+  background: ds.$surface-card;
+}
+
+.dayCell {
+  width: 100%;
+  min-height: 74px;
+  padding: ds.$space-2;
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-card;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform ds.$transition-fast, box-shadow ds.$transition-fast, border-color ds.$transition-fast;
+}
+
+.dayCell:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: ds.$shadow-sm;
+}
+
+.dayCell:disabled {
+  cursor: default;
+}
+
+.dayCellDefault {
+  border-color: rgba(ds.$neutral-400, 0.75);
+  background: linear-gradient(180deg, rgba(ds.$neutral-50, 0.95), rgba(ds.$surface-card, 1));
+}
+
+.dayCellAssigned,
+.dayCellOverride {
+  border-width: 1px;
+}
+
+.dayCellAssigned {
+  box-shadow: inset 0 0 0 1px rgba(ds.$brand-500, 0.04);
+}
+
+.dayCellOverride {
+  box-shadow: inset 0 0 0 1px rgba(ds.$brand-500, 0.12);
+}
+
+.dayCellInactive {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: ds.$neutral-50;
+  color: ds.$text-tertiary;
+}
+
+.dayCellSource {
+  border-color: ds.$brand-600 !important;
+  box-shadow: 0 0 0 2px rgba(ds.$brand-500, 0.25);
+}
+
+.dayCellTarget {
+  border-color: #0f766e !important;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
+}
+
+.dayCellSelectable {
+  box-shadow: inset 0 0 0 1px rgba(ds.$brand-500, 0.25);
+}
+
+.scheduleName {
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+  line-height: 1.2;
+}
+
+.scheduleTime {
+  color: ds.$text-secondary;
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+  font-size: 10px;
+}
+
+.badge,
+.targetBadge,
+.sourceBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 ds.$space-2;
+  border-radius: ds.$radius-full;
+  font-size: 10px;
+  font-weight: ds.$font-weight-semibold;
+}
+
+.badge {
+  background: rgba(ds.$brand-500, 0.14);
+  color: ds.$brand-700;
+}
+
+.targetBadge {
+  background: rgba(15, 118, 110, 0.14);
+  color: #0f766e;
+}
+
+.sourceBadge {
+  background: rgba(ds.$brand-600, 0.12);
+  color: ds.$brand-700;
+}
+
+.inactiveLabel {
+  font-size: 10px;
+}
+
+.empty {
+  padding: ds.$space-10;
+  text-align: center;
+  color: ds.$text-tertiary;
+}

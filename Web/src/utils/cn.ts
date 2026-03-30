@@ -1,6 +1,11 @@
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+/**
+ * Utility to merge CSS class names (SCSS Module compatible).
+ * Filters out falsy values for conditional class application.
+ *
+ * Usage: cn(styles.card, isActive && styles.active, className)
+ */
+export function cn(
+  ...inputs: (string | undefined | null | false)[]
+): string {
+  return inputs.filter(Boolean).join(' ');
 }

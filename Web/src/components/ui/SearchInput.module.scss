@@ -1,0 +1,80 @@
+@use '@/styles/design-system' as ds;
+
+.container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: ds.$neutral-100;
+    border-radius: ds.$radius-md;
+    border: 1px solid transparent;
+    transition: all ds.$transition-base;
+
+    &:focus-within {
+        background: ds.$surface-card;
+        border-color: ds.$brand-500;
+        box-shadow: 0 0 0 3px rgba(ds.$brand-500, 0.1);
+    }
+}
+
+.searchIcon {
+    position: absolute;
+    left: 10px;
+    width: 16px;
+    height: 16px;
+    color: ds.$text-tertiary;
+    pointer-events: none;
+    flex-shrink: 0;
+}
+
+.input {
+    width: 100%;
+    padding: ds.$space-2 ds.$space-8 ds.$space-2 ds.$space-8;
+    font-size: ds.$font-size-sm;
+    color: ds.$text-primary;
+    background: transparent;
+    border: none;
+    outline: none;
+
+    &::placeholder {
+        color: ds.$text-tertiary;
+    }
+}
+
+.loadingIcon {
+    position: absolute;
+    right: 10px;
+    width: 16px;
+    height: 16px;
+    color: ds.$brand-500;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.clearButton {
+    position: absolute;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: ds.$neutral-200;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all ds.$transition-fast;
+
+    &:hover {
+        background: ds.$neutral-300;
+    }
+}
+
+.clearIcon {
+    width: 12px;
+    height: 12px;
+    color: ds.$text-secondary;
+}

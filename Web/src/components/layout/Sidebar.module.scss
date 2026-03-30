@@ -1,0 +1,135 @@
+@use '@/styles/design-system' as ds;
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: ds.$sidebar-width;
+  background: ds.$neutral-900;
+  display: flex;
+  flex-direction: column;
+  z-index: ds.$z-nav;
+  transition: width ds.$transition-smooth;
+  overflow: hidden;
+
+  &.collapsed {
+    width: ds.$sidebar-collapsed;
+  }
+}
+
+// ── Logo ──
+.logo {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  padding: ds.$space-4 ds.$space-4;
+  height: ds.$header-height;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.logoIcon {
+  @include ds.avatar(36px);
+  background: linear-gradient(135deg, ds.$brand-400 0%, ds.$brand-600 100%);
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.logoText {
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-bold;
+  color: #fff;
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity ds.$transition-fast;
+
+  .collapsed & {
+    opacity: 0;
+  }
+}
+
+// ── Navigation ──
+.nav {
+  flex: 1;
+  padding: ds.$space-3 ds.$space-2;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+  overflow-y: auto;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  padding: ds.$space-2 ds.$space-3;
+  border-radius: ds.$radius-md;
+  color: ds.$neutral-400;
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  text-decoration: none;
+  transition: all ds.$transition-fast;
+  white-space: nowrap;
+  position: relative;
+
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  &.active {
+    color: #fff;
+    background: rgba(ds.$brand-400, 0.15);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: ds.$brand-400;
+      border-radius: 0 ds.$radius-sm ds.$radius-sm 0;
+    }
+  }
+}
+
+.icon {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.label {
+  opacity: 1;
+  transition: opacity ds.$transition-fast;
+
+  .collapsed & {
+    opacity: 0;
+    width: 0;
+  }
+}
+
+// ── Collapse toggle ──
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: ds.$space-3;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: ds.$neutral-500;
+  cursor: pointer;
+  transition: color ds.$transition-fast;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.toggleIcon {
+  font-size: 16px;
+  font-weight: ds.$font-weight-bold;
+}

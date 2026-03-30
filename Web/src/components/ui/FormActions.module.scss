@@ -1,0 +1,111 @@
+@use '@/styles/design-system' as ds;
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: ds.$space-4;
+    padding-top: ds.$space-6;
+    border-top: 1px solid ds.$border-default;
+    margin-top: ds.$space-8;
+}
+
+.submitGroup {
+    display: flex;
+    gap: ds.$space-3;
+}
+
+.btnIcon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+}
+
+.buttonSecondary {
+    display: flex;
+    align-items: center;
+    gap: ds.$space-2;
+    padding: 0.625rem ds.$space-6;
+    background: ds.$surface-card;
+    border: 1px solid ds.$border-default;
+    border-radius: ds.$radius-md;
+    color: ds.$neutral-700;
+    font-weight: ds.$font-weight-semibold;
+    font-size: ds.$font-size-sm;
+    cursor: pointer;
+    transition: all ds.$transition-base;
+
+    &:hover:not(:disabled) {
+        background: ds.$neutral-50;
+        border-color: ds.$border-hover;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.buttonOutline {
+    display: flex;
+    align-items: center;
+    gap: ds.$space-2;
+    padding: 0.625rem ds.$space-6;
+    background: ds.$surface-card;
+    border: 2px solid ds.$brand-400;
+    border-radius: ds.$radius-md;
+    color: ds.$brand-600;
+    font-weight: ds.$font-weight-semibold;
+    font-size: ds.$font-size-sm;
+    cursor: pointer;
+    transition: all ds.$transition-base;
+
+    &:hover:not(:disabled) {
+        background: ds.$brand-50;
+        border-color: ds.$brand-600;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.buttonPrimary {
+    display: flex;
+    align-items: center;
+    gap: ds.$space-2;
+    padding: 0.625rem ds.$space-6;
+    background: linear-gradient(135deg, ds.$brand-500 0%, ds.$brand-600 100%);
+    border: none;
+    border-radius: ds.$radius-md;
+    color: ds.$text-inverse;
+    font-weight: ds.$font-weight-semibold;
+    font-size: ds.$font-size-sm;
+    cursor: pointer;
+    transition: all ds.$transition-base;
+    box-shadow: 0 1px 3px rgba(ds.$brand-500, 0.3);
+
+    &:hover:not(:disabled) {
+        box-shadow: 0 4px 6px rgba(ds.$brand-500, 0.4);
+        transform: translateY(-1px);
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+}
+
+.spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: ds.$text-inverse;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}

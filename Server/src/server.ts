@@ -1,54 +1,126 @@
-import 'dotenv/config';
-import { env } from './config/env';
+import "./config/env";
 
-const validateEnv = (): void => {
-  const required = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'JWT_SECRET'];
-  const missing = required.filter((key) => !process.env[key]);
-  if (missing.length > 0) {
-    throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
+import { createServer } from "http";
+import { Server as SocketServer } from "socket.io";
+import app from "./app";
+import sequelize, { connectDatabase } from "./config/database";
+import logger from "./utils/logger";
+import "./models";
+import { WorkSchedule } from "./models/work-schedule.model";
+import { startSyncAttendanceJob, startCheckoutReminderJob, setSocketInstance } from "./jobs";
+import { AuthService } from "./services/auth.service";
+
+const PORT = process.env.PORT || 3000;
+
+const startServer = async () => {
+  try {
+    // 1. Connect to database
+    await connectDatabase();
+
+    // 2. Sync schema (alter in dev — creates/updates tables without dropping)
+    await sequelize.sync({ alter: process.env.NODE_ENV !== "production" });
+    console.log("[Database] Schema synced");
+
+    // 3. Seed default work schedule if none exists
+    const scheduleCount = await WorkSchedule.count();
+    if (scheduleCount === 0) {
+      await WorkSchedule.create({
+        name: "Ca mặc định",
+        startTime: "08:00",
+        endTime: "17:00",
+        lunchStart: "12:00",
+        lunchEnd: "13:00",
+        lunchPaid: false,
+        graceMinutes: 15,
+        checkoutGraceMinutes: 0,
+        missingCheckoutReminderEnabled: true,
+        missingCheckoutReminderTime: "18:00",
+        isDefault: true,
+      });
+      console.log("[Database] Default work schedule seeded");
+    }
+
+    // 3b. Seed default admin user if none exists
+    const { User } = require("./models/user.model");
+    const adminCount = await User.count({ where: { role: 1 } });
+    if (adminCount === 0) {
+      await User.create({
+        email: "admin@misenhr.com",
+        fullName: "Admin",
+        password: "Admin@123",
+        role: 1,
+        status: 1,
+        employeeCode: "ADM001",
+      });
+      console.log("[Database] Default admin seeded (admin@misenhr.com / Admin@123)");
+    }
+
+    // 4. Create HTTP server
+    const httpServer = createServer(app);
+
+    // 5. Initialize Socket.IO
+    const io = new SocketServer(httpServer, {
+      cors: {
+        origin: process.env.CORS_ORIGIN || "http://localhost:5300",
+        methods: ["GET", "POST"],
+      },
+    });
+
+    io.use((socket, next) => {
+      const authToken = typeof socket.handshake.auth?.token === "string" ? socket.handshake.auth.token : null;
+      const authHeader = typeof socket.handshake.headers.authorization === "string"
+        ? socket.handshake.headers.authorization
+        : null;
+      const headerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+      const token = authToken || headerToken;
+
+      if (!token) {
+        return next(new Error("Unauthorized"));
+      }
+
+      try {
+        const user = AuthService.verifyAccessToken(token);
+        socket.data.user = user;
+        next();
+      } catch {
+        next(new Error("Unauthorized"));
+      }
+    });
+
+    io.on("connection", (socket) => {
+      const user = socket.data.user as { userId: number; role: number };
+      socket.join(`user:${user.userId}`);
+      socket.join(`role:${user.role}`);
+      logger.info(`Socket connected: ${socket.id}`, { userId: user.userId, role: user.role });
+      socket.on("disconnect", () => {
+        logger.info(`Socket disconnected: ${socket.id}`);
+      });
+    });
+
+    // 6. Start cron jobs
+    setSocketInstance(io);
+    startSyncAttendanceJob();
+    startCheckoutReminderJob();
+
+    // 7. Start server
+    httpServer.listen(PORT, () => {
+      logger.info(`Server running on port ${PORT}`);
+      logger.info(`Environment: ${process.env.NODE_ENV || "development"}`);
+
+      console.log("\n" + "=".repeat(50));
+      console.log("✅ Database connected successfully");
+      console.log(`🚀 MisenHR API running on port ${PORT}`);
+      console.log(`📝 Environment: ${process.env.NODE_ENV || "development"}`);
+      console.log(`🌐 API: http://localhost:${PORT}/api`);
+      console.log(`❤️  Health: http://localhost:${PORT}/api/health`);
+      console.log(`🔌 Socket.IO: ws://localhost:${PORT}`);
+      console.log(`⏰ Cron jobs: attendance sync (5min), checkout reminder (18:00)`);
+      console.log("=".repeat(50) + "\n");
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
   }
 };
 
-const startServer = async (): Promise<void> => {
-  validateEnv();
-
-  const { createApp } = await import('./app');
-  const { createServer } = await import('http');
-  const { Server: SocketServer } = await import('socket.io');
-
-  const app = createApp();
-  const httpServer = createServer(app);
-
-  const io = new SocketServer(httpServer, {
-    cors: {
-      origin: env.CORS_ORIGIN,
-      methods: ['GET', 'POST'],
-      credentials: true,
-    },
-  });
-
-  io.on('connection', (socket) => {
-    console.log(`[Socket] Client connected: ${socket.id}`);
-
-    socket.on('disconnect', () => {
-      console.log(`[Socket] Client disconnected: ${socket.id}`);
-    });
-  });
-
-  httpServer.listen(env.PORT, () => {
-    console.log(`
-╔══════════════════════════════════════════╗
-║         MisenHR API Server               ║
-║──────────────────────────────────────────║
-║  Port:     ${String(env.PORT).padEnd(28)}║
-║  Env:      ${env.NODE_ENV.padEnd(28)}║
-║  Database: ${env.DB_NAME.padEnd(28)}║
-╚══════════════════════════════════════════╝
-    `);
-  });
-};
-
-startServer().catch((error) => {
-  console.error('[Server] Failed to start:', error);
-  process.exit(1);
-});
+startServer();

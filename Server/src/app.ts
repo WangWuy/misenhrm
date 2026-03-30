@@ -1,56 +1,90 @@
-import express, { Application, Request, Response, NextFunction } from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import { env } from './config/env';
+import express from "express";
+import cors from "cors";
+import { getCorsOptions } from "./config/cors.config";
+import { configureSecurityHeaders } from "./config/security.config";
+import { apiLimiter } from "./middlewares/rate-limit.middleware";
+import { requestLogger } from "./middlewares/logging.middleware";
+import { errorHandler } from "./middlewares/error-handler.middleware";
 
-export const createApp = (): Application => {
-  const app = express();
+// Routes
+import AuthRoutes from "./routes/auth.route";
+import VersionRoutes from "./routes/version.route";
+import EmployeeRoutes from "./routes/employee.route";
+import AttendanceRoutes from "./routes/attendance.route";
+import DeviceRoutes from "./routes/device.route";
+import WorkScheduleRoutes from "./routes/work-schedule.route";
+import ExportRoutes from "./routes/export.route";
+import NotificationRoutes from "./routes/notification.route";
+import EmployeeShiftRoutes from "./routes/employee-shift.route";
 
-  // Security
-  app.use(helmet());
-  app.use(cors({
-    origin: env.CORS_ORIGIN,
-    credentials: true,
-  }));
+const app = express();
 
-  // Rate limiting
-  app.use(rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    standardHeaders: true,
-    legacyHeaders: false,
-  }));
+// ============================================
+// 0. Trust Proxy (behind Nginx reverse proxy)
+// ============================================
+app.set('trust proxy', 1);
 
-  // Body parsing
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true }));
+// ============================================
+// 1. CORS — must be before all other middleware
+// ============================================
+app.use(cors(getCorsOptions()));
 
-  // Health check
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
+// ============================================
+// 2. Security Headers (Helmet.js)
+// ============================================
+configureSecurityHeaders(app);
+
+// ============================================
+// 3. Body Parser
+// ============================================
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+// ============================================
+// 4. Rate Limiting
+// ============================================
+app.use('/api/', apiLimiter);
+
+// ============================================
+// 5. Request Logging
+// ============================================
+app.use(requestLogger);
+
+// ============================================
+// 6. Health Check
+// ============================================
+app.get("/api/health", (_req, res) => {
+    res.status(200).json({
+        status: "ok",
+        message: "MisenHR API is running",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
     });
-  });
+});
 
-  // TODO: Mount routes here
-  // app.use('/api/auth', authRoutes);
-  // app.use('/api/users', userRoutes);
+// ============================================
+// 7. Routes
+// ============================================
+app.use("/api/auth", AuthRoutes);
+app.use("/api/version", VersionRoutes);
+app.use("/api/employees", EmployeeRoutes);
+app.use("/api/attendance", AttendanceRoutes);
+app.use("/api/devices", DeviceRoutes);
+app.use("/api/work-schedule", WorkScheduleRoutes);
+app.use("/api/export", ExportRoutes);
+app.use("/api/notifications", NotificationRoutes);
+app.use("/api/employees/:id/shifts", EmployeeShiftRoutes);
 
-  // 404 handler
-  app.use((_req: Request, res: Response) => {
-    res.status(404).json({ error: 'Route not found' });
-  });
+// ============================================
+// 8. 404 Handler
+// ============================================
+app.use((_req, res) => {
+    res.status(404).json({ success: false, message: 'Route not found' });
+});
 
-  // Global error handler
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    console.error('[Error]', err.message);
-    res.status(500).json({
-      error: env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
-    });
-  });
+// ============================================
+// 9. Error Handler (must be last)
+// ============================================
+app.use(errorHandler);
 
-  return app;
-};
+export default app;

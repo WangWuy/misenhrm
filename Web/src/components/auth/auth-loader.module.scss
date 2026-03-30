@@ -1,0 +1,55 @@
+@use '@/styles/design-system' as ds;
+
+@keyframes authSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes authPulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+}
+
+.container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, ds.$neutral-50 0%, ds.$neutral-100 100%);
+}
+
+.content {
+    text-align: center;
+}
+
+.spinnerWrapper {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 16px;
+}
+
+.spinnerTrack {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid ds.$neutral-200;
+}
+
+.spinnerArc {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: ds.$brand-500;
+    border-right-color: ds.$brand-500;
+    animation: authSpin 0.8s linear infinite;
+}
+
+.message {
+    color: ds.$text-secondary;
+    font-size: ds.$font-size-sm;
+    font-weight: ds.$font-weight-medium;
+    margin: 0;
+    animation: authPulse 1.5s ease-in-out infinite;
+}

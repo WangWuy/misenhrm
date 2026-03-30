@@ -1,0 +1,57 @@
+@use '@/styles/design-system' as ds;
+
+.topbar {
+  @include ds.top-nav;
+  justify-content: space-between;
+}
+
+.info {
+  display: flex;
+  align-items: baseline;
+  gap: ds.$space-3;
+}
+
+.title {
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.subtitle {
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+}
+
+.logoutButton {
+  @include ds.btn-base;
+  height: 34px;
+  padding: 0 ds.$space-3;
+  font-size: ds.$font-size-sm;
+  white-space: nowrap;
+  background: ds.$error;
+  border-color: ds.$error;
+  color: ds.$text-inverse;
+
+  &:hover:not(:disabled) {
+    background: ds.$error-bg-dark;
+    border-color: ds.$error-bg-dark;
+    color: ds.$text-inverse;
+  }
+
+  &:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+  }
+}

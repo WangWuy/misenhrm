@@ -64,6 +64,7 @@ services:
     volumes:
       - ../Server/src:/app/src
       - ../Server/package.json:/app/package.json
+      - ../Server/tsconfig.json:/app/tsconfig.json
     working_dir: /app
     command: npx ts-node-dev --respawn --transpile-only src/server.ts
     depends_on:

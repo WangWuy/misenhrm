@@ -1,0 +1,85 @@
+@use '@/styles/design-system' as ds;
+
+.skeleton {
+    background: linear-gradient(90deg,
+            ds.$neutral-100 25%,
+            ds.$neutral-200 50%,
+            ds.$neutral-100 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: ds.$radius-sm;
+}
+
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.text {
+    height: 1em;
+    border-radius: ds.$radius-sm;
+}
+
+.circular {
+    border-radius: 50%;
+}
+
+.rectangular {
+    border-radius: ds.$radius-md;
+}
+
+// Stat Card Skeleton
+.statCard {
+    padding: ds.$space-6;
+    background: ds.$surface-card;
+    border-radius: ds.$radius-xl;
+    box-shadow: ds.$shadow-sm;
+}
+
+.statHeader {
+    display: flex;
+    align-items: center;
+    gap: ds.$space-3;
+    margin-bottom: ds.$space-4;
+}
+
+.mt8 {
+    margin-top: ds.$space-2;
+}
+
+// Table Skeleton
+.table {
+    background: ds.$surface-card;
+    border-radius: ds.$radius-xl;
+    padding: ds.$space-6;
+    box-shadow: ds.$shadow-sm;
+}
+
+.tableHeader {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: ds.$space-4;
+    padding-bottom: ds.$space-4;
+    border-bottom: 1px solid ds.$border-default;
+    margin-bottom: ds.$space-4;
+}
+
+.tableRow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: ds.$space-4;
+    padding: ds.$space-4 0;
+    border-bottom: 1px solid ds.$neutral-100;
+
+    &:last-child {
+        border-bottom: none;
+    }
+}
+
+// Reduced motion
+@media (prefers-reduced-motion: reduce) {
+    .skeleton {
+        animation: none;
+        background: ds.$neutral-200;
+    }
+}

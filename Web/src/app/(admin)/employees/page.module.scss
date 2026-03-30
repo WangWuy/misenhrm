@@ -1,0 +1,143 @@
+@use '@/styles/design-system' as ds;
+
+.page {
+  @include ds.admin-page;
+}
+
+.btnCreate {
+  @include ds.admin-create-button;
+  font-size: ds.$font-size-xs;
+}
+
+// ── Search ──
+.searchBar {
+  @include ds.admin-search-bar;
+}
+
+.searchIcon {
+  font-size: 16px;
+  color: ds.$text-tertiary;
+}
+
+.searchInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-primary;
+  background: transparent;
+
+  &::placeholder {
+    color: ds.$text-tertiary;
+  }
+}
+
+.filterSelect {
+  @include ds.admin-filter-select;
+  min-width: 150px;
+}
+
+// ── Loading / Error ──
+.loading { @include ds.loading-container; min-height: 30vh; }
+.spinner {
+  width: 28px; height: 28px;
+  border: 3px solid ds.$border-default;
+  border-top-color: ds.$brand-500;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.error { @include ds.admin-error-message; }
+
+// ── Table ──
+.tableWrapper {
+  @include ds.admin-table-wrapper;
+  flex: 1; min-height: 0;
+}
+
+.tableScroll { flex: 1; overflow: auto; }
+
+.table {
+  width: 100%;
+  font-size: ds.$font-size-sm;
+
+  th, td {
+    padding: ds.$space-3 ds.$space-4;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead {
+    position: sticky; top: 0;
+    background: ds.$neutral-50;
+    z-index: 1;
+
+    th {
+      font-weight: ds.$font-weight-medium;
+      color: ds.$text-secondary;
+      font-size: ds.$font-size-xs;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid ds.$border-default;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid ds.$neutral-100;
+    cursor: pointer;
+    transition: background ds.$transition-fast;
+
+    &:hover { background: ds.$surface-hover; }
+    &:last-child { border-bottom: none; }
+  }
+}
+
+.code {
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+  font-size: ds.$font-size-xs;
+  color: ds.$brand-600;
+}
+
+.name {
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-primary;
+}
+
+.email { color: ds.$text-secondary; }
+
+.fpId { text-align: center; }
+
+.fpBadge {
+  @include ds.badge(ds.$brand-50, ds.$brand-700);
+  font-family: monospace;
+}
+
+.fpEmpty {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+  font-style: italic;
+}
+
+.roleBadge {
+  @include ds.badge(ds.$neutral-100, ds.$neutral-700);
+}
+
+.statusBadge {
+  @include ds.badge;
+
+  &.active {
+    background: rgba(ds.$success, 0.1);
+    color: ds.$success-text-dark;
+  }
+
+  &.suspended {
+    background: rgba(ds.$error, 0.1);
+    color: ds.$error-text-dark;
+  }
+}
+
+.empty {
+  text-align: center;
+  padding: ds.$space-10 !important;
+  color: ds.$text-tertiary;
+}

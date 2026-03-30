@@ -1,0 +1,187 @@
+@use '@/styles/design-system' as ds;
+
+.page { @include ds.admin-page; }
+.loading { @include ds.loading-container; }
+.spinner {
+  width: 28px; height: 28px;
+  border: 3px solid ds.$border-default;
+  border-top-color: ds.$brand-500;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btnCheck {
+  @include ds.btn-secondary;
+  font-size: ds.$font-size-xs;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: ds.$space-4;
+}
+
+.card {
+  @include ds.card-base;
+  padding: ds.$space-5;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-3;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+}
+
+.statusDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &.online { background: ds.$success; box-shadow: 0 0 6px rgba(ds.$success, 0.5); }
+  &.offline { background: ds.$neutral-400; }
+  &.error { background: ds.$error; }
+}
+
+.statusLabel {
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.deviceName {
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.deviceInfo {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+}
+
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: ds.$font-size-xs;
+}
+
+.infoLabel {
+  color: ds.$text-secondary;
+}
+
+.infoValue {
+  color: ds.$text-primary;
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+}
+
+.cardActions {
+  display: flex;
+  gap: ds.$space-2;
+  margin-top: auto;
+  padding-top: ds.$space-3;
+  border-top: 1px solid ds.$border-default;
+}
+
+.btnSync {
+  @include ds.btn-primary;
+  font-size: ds.$font-size-xs;
+  flex: 1;
+}
+
+.btnPing {
+  @include ds.btn-ghost;
+  font-size: ds.$font-size-xs;
+}
+
+.empty {
+  @include ds.empty-state;
+  grid-column: 1 / -1;
+}
+
+// ── New styles ──
+.actions {
+  display: flex;
+  gap: ds.$space-2;
+}
+
+.btnAdd {
+  @include ds.admin-create-button;
+  font-size: ds.$font-size-xs;
+}
+
+.btnDelete {
+  @include ds.btn-ghost;
+  font-size: ds.$font-size-xs;
+  color: ds.$error;
+
+  &:hover:not(:disabled) {
+    background: rgba(ds.$error, 0.08);
+    color: ds.$error-text-dark;
+  }
+}
+
+// ── Cloud Status ──
+.cloudSection {
+  @include ds.card-base;
+  padding: ds.$space-4 ds.$space-5;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-3;
+}
+
+.cloudHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cloudTitle {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.btnCloudCheck {
+  @include ds.btn-secondary;
+  font-size: ds.$font-size-xs;
+  padding: ds.$space-1 ds.$space-3;
+}
+
+.cloudInfo {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  flex-wrap: wrap;
+}
+
+.cloudBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px ds.$space-3;
+  border-radius: ds.$radius-full;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-semibold;
+}
+
+.cloudConnected {
+  background: rgba(ds.$success, 0.1);
+  color: ds.$success-text-dark;
+}
+
+.cloudDisconnected {
+  background: rgba(ds.$error, 0.1);
+  color: ds.$error-text-dark;
+}
+
+.cloudMessage {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+}
+

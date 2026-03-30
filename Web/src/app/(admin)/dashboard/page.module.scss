@@ -1,0 +1,346 @@
+@use '@/styles/design-system' as ds;
+
+.page {
+  @include ds.admin-page;
+}
+
+// ── Loading / Error ──
+.loading {
+  @include ds.loading-container;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid ds.$border-default;
+  border-top-color: ds.$brand-500;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error {
+  @include ds.admin-error-message;
+}
+
+// ── Stat Cards ──
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: ds.$space-4;
+
+  @include ds.lg {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.statCard {
+  @include ds.stat-card;
+  padding: ds.$space-5;
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 80px;
+    height: 100%;
+    opacity: 0.06;
+    border-radius: 50%;
+    transform: translate(30%, -20%);
+  }
+}
+
+.total::after { background: ds.$info; }
+.presentCard::after { background: ds.$success; }
+.absentCard::after { background: ds.$error; }
+.lateCard::after { background: ds.$warning; }
+
+.statIcon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.statInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.statValue {
+  font-size: ds.$font-size-2xl;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+  line-height: 1;
+}
+
+.statLabel {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+}
+
+.statPercent {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$success;
+  background: rgba(ds.$success, 0.1);
+  padding: 2px ds.$space-2;
+  border-radius: ds.$radius-full;
+}
+
+// ── Table ──
+.tableWrapper {
+  @include ds.admin-table-wrapper;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tableHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: ds.$space-4 ds.$space-5;
+  border-bottom: 1px solid ds.$border-default;
+
+  h2 {
+    font-size: ds.$font-size-base;
+    font-weight: ds.$font-weight-semibold;
+    color: ds.$text-primary;
+  }
+}
+
+.badge {
+  @include ds.badge(ds.$neutral-100, ds.$text-secondary);
+}
+
+.tableScroll {
+  flex: 1;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  font-size: ds.$font-size-sm;
+
+  th, td {
+    padding: ds.$space-3 ds.$space-4;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    background: ds.$neutral-50;
+    z-index: 1;
+
+    th {
+      font-weight: ds.$font-weight-medium;
+      color: ds.$text-secondary;
+      font-size: ds.$font-size-xs;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid ds.$border-default;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid ds.$neutral-100;
+    transition: background ds.$transition-fast;
+
+    &:hover {
+      background: ds.$surface-hover;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
+.empName {
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-primary;
+}
+
+.empDept {
+  color: ds.$text-secondary;
+}
+
+.time {
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+}
+
+// ── Status badges ──
+.status {
+  @include ds.badge;
+  font-size: 11px;
+}
+
+.present { background: rgba(ds.$success, 0.1); color: ds.$success-text-dark; }
+.late { background: rgba(ds.$warning, 0.1); color: ds.$warning-text-dark; }
+.earlyLeave { background: rgba(ds.$info, 0.1); color: ds.$info; }
+.absent { background: rgba(ds.$error, 0.1); color: ds.$error-text-dark; }
+.missing { background: rgba(ds.$warning, 0.15); color: ds.$warning-text-dark; }
+.dayOff { background: ds.$neutral-100; color: ds.$text-secondary; }
+
+.empty {
+  text-align: center;
+  padding: ds.$space-10 !important;
+  color: ds.$text-tertiary;
+}
+
+// ── Middle row: Donut + Sync ──
+.middleRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: ds.$space-4;
+
+  @media (max-width: ds.$bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── Donut chart ──
+.donutCard {
+  @include ds.card-base;
+  padding: ds.$space-5;
+}
+
+.donutTitle {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+  margin-bottom: ds.$space-4;
+}
+
+.donutContainer {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-6;
+}
+
+.donut {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.donutHole {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: ds.$surface-card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.donutPct {
+  font-size: ds.$font-size-xl;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+  line-height: 1;
+}
+
+.donutLabel {
+  font-size: 10px;
+  color: ds.$text-tertiary;
+  text-transform: uppercase;
+}
+
+.donutLegend {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+}
+
+.legendDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+// ── Sync card ──
+.syncCard {
+  @include ds.card-base;
+  padding: ds.$space-5;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-3;
+}
+
+.syncTitle {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.btnSync {
+  @include ds.btn-primary;
+  width: 100%;
+  justify-content: center;
+}
+
+.lastSyncText {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+  text-align: center;
+}
+
+// ── Late employees ──
+.lateSection {
+  margin-top: ds.$space-2;
+  padding-top: ds.$space-3;
+  border-top: 1px solid ds.$border-default;
+}
+
+.lateTitle {
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$warning-text-dark;
+  margin-bottom: ds.$space-2;
+}
+
+.lateItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: ds.$space-1 0;
+  font-size: ds.$font-size-xs;
+}
+
+.lateName {
+  color: ds.$text-primary;
+  font-weight: ds.$font-weight-medium;
+}
+
+.lateTime {
+  color: ds.$warning-text-dark;
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+}
+

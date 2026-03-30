@@ -1,0 +1,28 @@
+@use '@/styles/design-system' as ds;
+
+.hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: ds.$surface-page;
+}
+
+.content {
+    text-align: center;
+
+    @include ds.animate-in;
+}
+
+.title {
+    font-size: ds.$font-size-3xl;
+    font-weight: ds.$font-weight-bold;
+    color: ds.$brand-700;
+    margin-bottom: ds.$space-2;
+    line-height: ds.$line-height-tight;
+}
+
+.subtitle {
+    color: ds.$text-secondary;
+    font-size: ds.$font-size-lg;
+}
