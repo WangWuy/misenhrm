@@ -30,6 +30,8 @@ COPY --from=deps /prod_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package.json ./package.json
 
+RUN mkdir -p logs && chown expressjs:nodejs logs
+
 USER expressjs
 
 EXPOSE 3000
