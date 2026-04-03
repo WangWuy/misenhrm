@@ -61,12 +61,7 @@ function resolveLunchWindow(day: ScheduleBoardDay, schedule: WorkScheduleOption 
   };
 }
 
-function buildWorkSummary(day: ScheduleBoardDay): {
-  firstRange: string;
-  secondRange: string | null;
-  totalLabel: string;
-}
-function buildWorkSummary(day: ScheduleBoardDay, schedule: WorkScheduleOption | undefined): {
+function buildWorkSummary(day: ScheduleBoardDay, schedule?: WorkScheduleOption | undefined): {
   firstRange: string;
   secondRange: string | null;
   totalLabel: string;
