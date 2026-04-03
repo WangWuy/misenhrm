@@ -44,14 +44,14 @@ const INITIAL_FORM: EmployeeFormData = {
   phone: '',
   employeeCode: '',
   position: '',
-  role: '4',
+  role: String(UserRole.EMPLOYEE),
   fingerprintId: '',
   hireDate: '',
 };
 
 const ROLE_OPTIONS = [
-  { value: '1', label: 'Quản lý' },
-  { value: '4', label: 'Nhân viên' },
+  { value: String(UserRole.MANAGER), label: 'Quản lý' },
+  { value: String(UserRole.EMPLOYEE), label: 'Nhân viên' },
 ];
 
 function formatApiError(error: unknown): string {
@@ -101,7 +101,7 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
             phone: emp.phone || '',
             employeeCode: emp.employeeCode || '',
             position: emp.position || '',
-            role: String(emp.role || 4),
+            role: String(emp.role ?? UserRole.EMPLOYEE),
             fingerprintId: emp.fingerprintId !== null ? String(emp.fingerprintId) : '',
             hireDate: emp.hireDate ? emp.hireDate.split('T')[0] : '',
           });

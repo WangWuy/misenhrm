@@ -18,7 +18,7 @@ interface Employee {
   position: string | null;
 }
 
-const ROLE_LABELS: Record<number, string> = { 1: 'Admin', 2: 'HR', 4: 'Nhân viên' };
+const ROLE_LABELS: Record<number, string> = { 1: 'Quản lý', 2: 'Nhân viên' };
 const STATUS_LABELS: Record<number, { label: string; class: string }> = {
   1: { label: 'Hoạt động', class: 'active' },
   [-1]: { label: 'Nghỉ việc', class: 'suspended' },

@@ -270,9 +270,10 @@
 
 **Kết quả mong đợi:**
 - Trang hiển thị bảng danh sách nhân viên
-- Mỗi nhân viên có các thông tin: Mã NV, Họ tên, Email, Chức vụ, Vai trò, Trạng thái
-- Có ô tìm kiếm ở phía trên
-- Có nút **"Thêm nhân viên"**
+- Mỗi nhân viên có các thông tin: Mã NV, Họ tên, Email, Chức vụ, Vân tay ID, Vai trò, Trạng thái
+- Nhân viên chưa gán vân tay hiển thị "Chưa gán"
+- Có ô tìm kiếm ở phía trên (placeholder: "Tìm theo tên, email, mã NV...")
+- Có nút **"➕ Thêm nhân viên"** ở góc trên bên phải
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -308,22 +309,29 @@
 
 **Bước thực hiện:**
 
-1. Nhấn nút **"Thêm nhân viên"** (thường ở góc trên bên phải)
-2. Một cửa sổ popup (form) xuất hiện
-3. Điền thông tin:
-   - **Họ và tên:** `Nguyễn Văn Test`
+1. Nhấn nút **"➕ Thêm nhân viên"** ở góc trên bên phải
+2. Một modal (cửa sổ phủ) xuất hiện với tiêu đề **"Thêm nhân viên mới"** và phụ đề **"Điền thông tin nhân viên"**
+3. Kiểm tra form chia thành **3 nhóm** (section):
+   - **"Thông tin cơ bản"**: Họ tên*, Email*, Mật khẩu*, Số điện thoại, Mã nhân viên
+   - **"Công việc"**: Chức vụ, Vai trò hệ thống (dropdown), Ngày vào làm
+   - **"Chấm công"**: Fingerprint / Staff ID
+4. Điền thông tin:
+   - **Họ tên:** `Nguyễn Văn Test`
    - **Email:** `test.nv@misen.vn`
-   - **Số điện thoại:** `0901234567`
-   - **Chức vụ:** `Nhân viên kinh doanh`
-   - **Mã nhân viên:** `NV001` (hoặc để trống nếu tự động)
    - **Mật khẩu:** `Matkhau@123`
-   - **Vai trò:** Chọn `Nhân viên`
-4. Nhấn nút **"Lưu"** hoặc **"Tạo mới"**
+   - **Số điện thoại:** `0901234567`
+   - **Mã nhân viên:** `NV001` (hoặc để trống)
+   - **Chức vụ:** `Nhân viên kinh doanh`
+   - **Vai trò hệ thống:** Chọn `Nhân viên` (mặc định đã chọn sẵn)
+   - **Ngày vào làm:** chọn ngày hôm nay (hoặc để trống)
+   - **Fingerprint / Staff ID:** để trống (gán sau khi có máy chấm công)
+5. Nhấn nút **"➕ Tạo mới"**
 
 **Kết quả mong đợi:**
-- Thông báo thành công xuất hiện (ví dụ: "Tạo nhân viên thành công")
-- Cửa sổ popup đóng lại
+- Thông báo thành công xuất hiện
+- Modal đóng lại
 - Nhân viên mới `Nguyễn Văn Test` xuất hiện trong danh sách
+- Cột "Vân tay ID" của nhân viên mới hiển thị "Chưa gán"
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -358,15 +366,17 @@
 
 **Bước thực hiện:**
 
-1. Nhấn nút **"Thêm nhân viên"**
-2. **Để trống** ô Họ và tên
-3. Điền các thông tin khác
-4. Nhấn nút **"Lưu"**
+1. Nhấn nút **"➕ Thêm nhân viên"**
+2. **Để trống** ô Họ tên (trường bắt buộc)
+3. Điền Email và Mật khẩu
+4. Nhấn nút **"➕ Tạo mới"**
 
 **Kết quả mong đợi:**
 - Hệ thống **không** tạo mới
-- Hiển thị thông báo yêu cầu nhập họ tên
-- Con trỏ chuyển đến ô bị thiếu
+- Hiển thị thông báo lỗi dưới ô Họ tên: **"Họ tên là bắt buộc"**
+- Thử tương tự với Email trống → hiện **"Email là bắt buộc"**
+- Thử tương tự với Mật khẩu trống → hiện **"Mật khẩu là bắt buộc khi tạo mới"**
+- Thử nhập mật khẩu dưới 8 ký tự → hiện **"Mật khẩu tối thiểu 8 ký tự"**
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -382,14 +392,18 @@
 
 **Bước thực hiện:**
 
-1. Trong danh sách nhân viên, tìm nhân viên `Nguyễn Văn Test`
-2. Nhấn vào dòng đó (hoặc nhấn biểu tượng chỉnh sửa nếu có)
-3. Cửa sổ popup chỉnh sửa xuất hiện
+1. Trong danh sách nhân viên, **nhấn vào dòng** nhân viên `Nguyễn Văn Test`
+2. Modal chỉnh sửa xuất hiện với tiêu đề **"Chỉnh sửa nhân viên"** và phụ đề hiển thị ID
+3. Kiểm tra form giống form thêm mới nhưng:
+   - Các trường đã điền sẵn thông tin hiện tại
+   - Ô mật khẩu đổi nhãn thành **"Mật khẩu mới"** với gợi ý **"Để trống nếu không đổi mật khẩu"**
+   - Ở cuối modal có thêm nút **"🗑️ Xóa"** và **"📤 Nghỉ việc"**
 4. Thay đổi **Chức vụ** thành `Trưởng nhóm kinh doanh`
-5. Nhấn nút **"Lưu"** hoặc **"Cập nhật"**
+5. Nhấn nút **"💾 Cập nhật"**
 
 **Kết quả mong đợi:**
 - Thông báo thành công xuất hiện
+- Modal đóng lại
 - Thông tin chức vụ cập nhật đúng trong danh sách
 
 **Kết quả thực tế:** 🖊️ _______________
@@ -406,14 +420,16 @@
 
 **Bước thực hiện:**
 
-1. Mở cửa sổ chỉnh sửa của nhân viên `Nguyễn Văn Test`
-2. Tìm nút hoặc tùy chọn **"Đánh dấu nghỉ việc"** (có thể là biểu tượng hoặc nút riêng)
-3. Xác nhận hành động khi có hộp thoại hỏi
+1. Nhấn vào dòng nhân viên `Nguyễn Văn Test` trong danh sách để mở modal chỉnh sửa
+2. Ở cuối modal (footer bên trái), nhấn nút **"📤 Nghỉ việc"**
+3. Một hộp thoại xác nhận xuất hiện với nội dung: **"Nhân viên sẽ bị đánh dấu nghỉ việc và tạm khóa tài khoản"**
+4. Nhấn nút **"Xác nhận nghỉ việc"**
 
 **Kết quả mong đợi:**
 - Thông báo thành công
-- Trạng thái nhân viên chuyển sang "Đã nghỉ việc" hoặc tương tự
-- Nhân viên có thể vẫn hiển thị trong danh sách nhưng được đánh dấu khác
+- Modal đóng lại
+- Trạng thái nhân viên trong danh sách chuyển sang **"Nghỉ việc"** (badge màu khác)
+- Nhân viên vẫn hiển thị trong danh sách nhưng được đánh dấu khác biệt
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -421,20 +437,25 @@
 
 ---
 
-### TC-017: Phân quyền xem công cho nhân viên
+### TC-017: Xóa nhân viên
 
-**Mục tiêu:** Kiểm tra chức năng cho phép người dùng A xem chấm công của người dùng B
+**Mục tiêu:** Kiểm tra chức năng xóa nhân viên khỏi hệ thống
+
+**Điều kiện:** Có nhân viên test (tạo mới 1 nhân viên tạm nếu cần)
 
 **Bước thực hiện:**
 
-1. Mở cửa sổ chỉnh sửa của một nhân viên bất kỳ
-2. Tìm phần **"Phân quyền xem công"** hoặc **"Người được phép xem công"**
-3. Thêm một nhân viên khác vào danh sách được phép xem
-4. Nhấn **"Lưu"**
+1. Nhấn vào dòng nhân viên muốn xóa trong danh sách để mở modal chỉnh sửa
+2. Ở cuối modal (footer bên trái), nhấn nút **"🗑️ Xóa"**
+3. Một hộp thoại xác nhận xuất hiện: **"Nhân viên sẽ bị xóa khỏi hệ thống. Hành động này không thể hoàn tác."**
+4. Nhấn nút **"Xóa"** để xác nhận
 
 **Kết quả mong đợi:**
-- Thông báo thành công
-- Danh sách người được phép xem cập nhật đúng
+- Thông báo xóa thành công
+- Modal đóng lại
+- Nhân viên biến mất khỏi danh sách
+
+> **Lưu ý:** Nút xóa chỉ hiển thị khi tài khoản có quyền xóa nhân viên.
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -519,17 +540,17 @@
 
 **Bước thực hiện:**
 
-1. Ở bảng công (Timesheet), tìm một ô chấm công của nhân viên bất kỳ
-2. Nhấn vào ô đó (click)
-3. Một cửa sổ popup hoặc ngăn kéo (drawer) xuất hiện
+1. Ở bảng công (Timesheet), tìm một ô có dữ liệu chấm công (ô có màu, giờ vào/ra)
+2. Nhấn vào ô đó
+3. Một cửa sổ modal xuất hiện
 
 **Kết quả mong đợi:**
-- Hiển thị thông tin chi tiết của ngày đó:
-  - Giờ vào (Check-in)
-  - Giờ ra (Check-out)
-  - Tổng giờ làm
-  - Trạng thái (Có mặt / Trễ / Vắng / v.v.)
-  - Ghi chú (nếu có)
+- **Header:** Hiển thị tên nhân viên + ngày (thứ, ngày/tháng/năm)
+- **Badge trạng thái:** ✅ Có mặt / ⏰ Đi trễ / ❌ Vắng mặt / ⚠️ Thiếu checkout / 🌿 Ngày nghỉ
+- **"Lịch làm áp dụng":** Card hiển thị tên ca, nguồn ca (mặc định/gán/tùy chỉnh), khung giờ làm, giờ nghỉ trưa, tổng giờ ca
+- **Thông tin chấm công:** Check-in, Check-out, Tổng thời gian (hiển thị dạng "X tiếng Y phút")
+- Nếu đăng nhập Quản lý: thấy thêm khu vực **"Sửa giờ công"** với ô nhập giờ và **"Lý do chỉnh công"**
+- Nếu đăng nhập Nhân viên: chỉ xem thông tin, **không** có form sửa
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -541,19 +562,20 @@
 
 **Mục tiêu:** Kiểm tra Quản lý có thể sửa giờ vào của nhân viên
 
-**Điều kiện:** Có dữ liệu chấm công, đang mở popup chi tiết ngày (TC-021)
+**Điều kiện:** Đăng nhập Quản lý, có dữ liệu chấm công, đang mở modal chi tiết ngày (TC-021)
 
 **Bước thực hiện:**
 
-1. Trong popup chi tiết, tìm ô **"Giờ vào"** (Check-in)
-2. Nhấn vào ô đó để chỉnh sửa
+1. Trong modal chi tiết, ở phần **"Sửa giờ công"**, tìm ô **"Check-in"** (input dạng time picker)
+2. Nhấn vào ô → bộ chọn giờ xuất hiện
 3. Thay đổi thành giờ vào mới (ví dụ: `08:05`)
-4. Nhấn **"Lưu"** hoặc **"Cập nhật"**
+4. Nhấn nút **"Lưu chỉnh công"**
 
 **Kết quả mong đợi:**
 - Thông báo cập nhật thành công
-- Giờ vào thay đổi đúng trong popup và bảng công
-- Trạng thái tự động tính lại (ví dụ: vào lúc 08:05 so với ca 08:00 → Đúng giờ hoặc Trễ tùy cài đặt)
+- Modal đóng lại, bảng công tự động tải lại
+- Giờ vào thay đổi đúng trong ô tương ứng trên bảng công
+- Trạng thái và màu ô tự động tính lại (ví dụ: vào lúc 08:05 so với ca 08:00 → chuyển thành "Đi trễ")
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -567,14 +589,14 @@
 
 **Bước thực hiện:**
 
-1. Mở popup chi tiết của một ngày có dữ liệu chấm công
-2. Tìm ô **"Giờ ra"** (Check-out)
+1. Mở modal chi tiết của một ngày có dữ liệu chấm công (nhấn vào ô trên bảng)
+2. Ở phần **"Sửa giờ công"**, tìm ô **"Check-out"** (input dạng time picker)
 3. Thay đổi thành giờ ra mới (ví dụ: `17:30`)
-4. Nhấn **"Lưu"**
+4. Nhấn nút **"Lưu chỉnh công"**
 
 **Kết quả mong đợi:**
-- Thông báo thành công
-- Giờ ra cập nhật đúng
+- Thông báo thành công, modal đóng lại
+- Giờ ra cập nhật đúng trên bảng công
 - Tổng giờ làm tự động tính lại
 
 **Kết quả thực tế:** 🖊️ _______________
@@ -583,20 +605,20 @@
 
 ---
 
-### TC-024: Thêm ghi chú cho ngày công
+### TC-024: Thêm lý do chỉnh công
 
-**Mục tiêu:** Kiểm tra chức năng thêm ghi chú vào bản ghi chấm công
+**Mục tiêu:** Kiểm tra chức năng ghi lý do khi chỉnh sửa giờ công
 
 **Bước thực hiện:**
 
-1. Mở popup chi tiết của một ngày
-2. Tìm ô **"Ghi chú"**
-3. Nhập nội dung: `Nhân viên đến trễ do kẹt xe`
-4. Nhấn **"Lưu"**
+1. Mở modal chi tiết của một ngày (đăng nhập Quản lý)
+2. Ở phần **"Sửa giờ công"**, tìm ô **"Lý do chỉnh công"** (textarea)
+3. Nhập nội dung: `Thiết bị không nhận checkout lúc 17:42`
+4. (Có thể kết hợp chỉnh giờ Check-in/Check-out cùng lúc)
+5. Nhấn **"Lưu chỉnh công"**
 
 **Kết quả mong đợi:**
-- Ghi chú được lưu thành công
-- Ghi chú hiển thị lại khi mở popup lần sau
+- Chỉnh công được lưu thành công kèm lý do
 
 **Kết quả thực tế:** 🖊️ _______________
 
@@ -1270,14 +1292,14 @@
 
 | Trạng thái | Ý nghĩa | Màu sắc thường thấy |
 |-----------|---------|-------------------|
-| Có mặt (Present) | Nhân viên chấm vào đúng giờ | Xanh lá |
-| Trễ (Late) | Chấm vào muộn hơn giờ quy định | Vàng / Cam |
-| Ra sớm (Early Leave) | Chấm ra trước giờ quy định | Cam |
-| Vắng (Absent) | Không có mặt | Đỏ |
-| Thiếu chấm ra (Missing Checkout) | Chấm vào nhưng không chấm ra | Tím |
-| Ngày nghỉ (Day Off) | Ngày nghỉ đã được gán | Xám |
+| Có mặt (Present) | Nhân viên chấm vào đúng giờ | Xanh lá (#16a34a) |
+| Đi trễ (Late) | Chấm vào muộn hơn giờ quy định | Cam (#d97706) |
+| Về sớm (Early Leave) | Chấm ra trước giờ quy định | Xanh dương (#2563eb) |
+| Vắng (Absent) | Không có mặt | Đỏ (#dc2626) |
+| Thiếu checkout (Missing Checkout) | Chấm vào nhưng không chấm ra | Vàng (#ca8a04) |
+| Ngày nghỉ (Day Off) | Ngày nghỉ đã được gán | Xám (#475569) |
 
 ---
 
-*Tài liệu kiểm thử hệ thống MisenHR - Phiên bản 1.0*
-*Ngày tạo: 2026-04-03*
+*Tài liệu kiểm thử hệ thống MisenHR - Phiên bản 1.1*
+*Ngày tạo: 2026-04-03 · Cập nhật: 2026-04-03*

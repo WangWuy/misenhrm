@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import api from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
+import { UserRole } from '@/types/user';
 import styles from './page.module.scss';
 
 interface UserProfile {
@@ -17,7 +18,7 @@ interface UserProfile {
 }
 
 const ROLE_LABELS: Record<number, string> = {
-  1: 'Admin', 2: 'HR Manager', 4: 'Nhân viên',
+  1: 'Quản lý', 2: 'Nhân viên',
 };
 
 function formatApiError(error: unknown): string {
@@ -181,7 +182,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 className={`${styles.input} ${styles.readOnly}`}
-                value={ROLE_LABELS[profile?.role || 4] || ''}
+                value={ROLE_LABELS[profile?.role ?? UserRole.EMPLOYEE] || ''}
                 readOnly
               />
             </div>
