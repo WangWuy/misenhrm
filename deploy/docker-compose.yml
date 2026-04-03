@@ -58,6 +58,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN}
+      ALLOWED_ORIGINS: ${CORS_ORIGIN}
     depends_on:
       postgres:
         condition: service_healthy
