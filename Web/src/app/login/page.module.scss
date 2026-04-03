@@ -5,110 +5,64 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ds.$surface-page;
+  background: linear-gradient(160deg, ds.$neutral-50 0%, ds.$brand-50 50%, ds.$neutral-100 100%);
+  padding: ds.$space-4;
 }
 
 .container {
-  display: flex;
   width: 100%;
-  max-width: 960px;
-  min-height: 560px;
-  margin: ds.$space-4;
-  border-radius: ds.$radius-xl;
-  overflow: hidden;
-  box-shadow: ds.$shadow-xl;
+  max-width: 420px;
   background: ds.$surface-card;
-
-  @media (max-width: ds.$bp-md) {
-    flex-direction: column;
-    max-width: 440px;
-  }
-}
-
-// ── Branding (left) ──
-.branding {
-  flex: 1;
-  background: linear-gradient(135deg, ds.$neutral-900 0%, ds.$neutral-800 50%, ds.$brand-900 100%);
-  padding: ds.$space-10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-
-  @media (max-width: ds.$bp-md) {
-    padding: ds.$space-6;
-  }
-}
-
-.brandContent {
+  border-radius: ds.$radius-xl;
+  box-shadow: ds.$shadow-xl;
+  padding: ds.$space-8 ds.$space-6;
   display: flex;
   flex-direction: column;
-  gap: ds.$space-4;
+  gap: ds.$space-6;
+
+  @media (min-width: ds.$bp-sm) {
+    padding: ds.$space-10 ds.$space-8;
+  }
 }
 
-.logo {
-  @include ds.avatar(56px);
-  background: linear-gradient(135deg, ds.$brand-400 0%, ds.$brand-600 100%);
-  font-size: 24px;
-  font-weight: 800;
+// ── Header (logo + brand) ──
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: ds.$space-3;
+  text-align: center;
 }
 
-.brandTitle {
-  font-size: ds.$font-size-3xl;
+.logoImage {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.brandName {
+  font-size: ds.$font-size-2xl;
   font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
   letter-spacing: -0.02em;
 }
 
 .brandSubtitle {
-  font-size: ds.$font-size-base;
-  color: ds.$neutral-400;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
   line-height: ds.$line-height-relaxed;
 }
 
-.features {
-  display: flex;
-  flex-direction: column;
-  gap: ds.$space-3;
-  margin-top: ds.$space-4;
-}
-
-.feature {
-  display: flex;
-  align-items: center;
-  gap: ds.$space-3;
-  font-size: ds.$font-size-sm;
-  color: ds.$neutral-300;
-
-  span:first-child {
-    font-size: 18px;
-  }
-}
-
-// ── Form (right) ──
-.formSide {
-  flex: 1;
-  padding: ds.$space-10;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-
-  @media (max-width: ds.$bp-md) {
-    padding: ds.$space-6;
-  }
-}
-
+// ── Form ──
 .form {
   display: flex;
   flex-direction: column;
   gap: ds.$space-4;
-  max-width: 360px;
-  width: 100%;
-  margin: 0 auto;
 }
 
 .formTitle {
-  font-size: ds.$font-size-2xl;
-  font-weight: ds.$font-weight-bold;
+  font-size: ds.$font-size-xl;
+  font-weight: ds.$font-weight-semibold;
   color: ds.$text-primary;
 }
 
@@ -218,12 +172,10 @@
   font-size: ds.$font-size-base;
   font-weight: ds.$font-weight-semibold;
   margin-top: ds.$space-2;
-  background: linear-gradient(135deg, ds.$brand-500 0%, ds.$brand-700 100%);
   border-radius: ds.$radius-lg;
   transition: all ds.$transition-base;
 
   &:hover:not(:disabled) {
-    background: linear-gradient(135deg, ds.$brand-600 0%, ds.$brand-800 100%);
     transform: translateY(-1px);
     box-shadow: 0 6px 20px rgba(ds.$brand-500, 0.35);
   }
@@ -246,9 +198,108 @@
   to { transform: rotate(360deg); }
 }
 
+// ── Quick Login (dev only) ──
+.quickLogin {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+  padding: ds.$space-3;
+  border: 1px dashed ds.$border-default;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-page;
+}
+
+.quickLoginLabel {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-1;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-tertiary;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+
+  svg {
+    color: ds.$brand-400;
+  }
+}
+
+.quickLoginBtns {
+  display: flex;
+  gap: ds.$space-2;
+  flex-wrap: wrap;
+}
+
+.quickLoginBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: ds.$space-2 ds.$space-3;
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-card;
+  cursor: pointer;
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+  transition: border-color ds.$transition-fast, background ds.$transition-fast, transform ds.$transition-fast;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+
+  &:hover {
+    border-color: ds.$brand-400;
+    background: ds.$brand-50;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.quickLoginEmail {
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-normal;
+  color: ds.$text-tertiary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+// ── Divider ──
+.divider {
+  height: 1px;
+  background: ds.$border-default;
+}
+
+// ── Feature bar (below form) ──
+.featureBar {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+}
+
+.featureItem {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: ds.$brand-500;
+    flex-shrink: 0;
+  }
+}
+
+// ── Footer ──
 .footer {
   text-align: center;
   font-size: ds.$font-size-xs;
   color: ds.$text-tertiary;
-  margin-top: ds.$space-8;
 }

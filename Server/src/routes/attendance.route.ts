@@ -5,8 +5,7 @@ import { validateBody, validateParams } from "../middlewares/validate.middleware
 import { PERMISSIONS, UserRole } from "../constants/permissions.constant";
 import { AttendanceService } from "../services/attendance.service";
 import { AttendanceSyncService } from "../services/attendance-sync.service";
-import { AttendanceAccessService } from "../services/attendance-access.service";
-import { OK, Err } from "../utils/response.helper";
+import { OK } from "../utils/response.helper";
 import {
   attendanceRecordParamsSchema,
   attendanceRecordUpdateSchema,
@@ -17,28 +16,6 @@ import { getSocketInstance } from "../jobs/socket-registry";
 const router = Router();
 
 router.use(requireAuth);
-
-const ensureAttendanceAccess = (mode: "view" | "edit") => {
-  return async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const access = await AttendanceAccessService.getAccessForUser(Number(req.user!.id), Number(req.params.id));
-      const allowed = mode === "edit" ? access.canEdit : access.canView;
-
-      if (!allowed) {
-        return Err.Forbidden(
-          res,
-          mode === "edit"
-            ? "Bạn không có quyền sửa công của nhân viên này"
-            : "Bạn không có quyền xem công của nhân viên này"
-        );
-      }
-
-      next();
-    } catch (error) {
-      next(error);
-    }
-  };
-};
 
 function emitAttendanceUpdated(recipientUserIds: number[], employeeId: number, date: string) {
   const io = getSocketInstance();
@@ -73,17 +50,6 @@ router.get("/today", checkPermission(PERMISSIONS.ATTENDANCE.VIEW_ALL),
   }
 );
 
-router.get("/accessible-employees", checkPermission(PERMISSIONS.ATTENDANCE.VIEW),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const data = await AttendanceService.getAccessibleEmployees(Number(req.user!.id));
-      OK.Result(res, data);
-    } catch (error) {
-      next(error);
-    }
-  }
-);
-
 router.get("/my", checkPermission(PERMISSIONS.ATTENDANCE.VIEW),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -97,7 +63,20 @@ router.get("/my", checkPermission(PERMISSIONS.ATTENDANCE.VIEW),
   }
 );
 
-router.get("/employee/:id", ensureAttendanceAccess("view"),
+router.get("/my/schedule-board", checkPermission(PERMISSIONS.ATTENDANCE.VIEW),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user!.id;
+      const month = (req.query.month as string) || new Date().toISOString().slice(0, 7);
+      const data = await AttendanceService.getMyScheduleBoard(Number(userId), month);
+      OK.Result(res, data);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.get("/employee/:id", checkPermission(PERMISSIONS.ATTENDANCE.VIEW_ALL),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const month = (req.query.month as string) || new Date().toISOString().slice(0, 7);
@@ -109,7 +88,7 @@ router.get("/employee/:id", ensureAttendanceAccess("view"),
   }
 );
 
-router.get("/employee/:id/logs", ensureAttendanceAccess("view"),
+router.get("/employee/:id/logs", checkPermission(PERMISSIONS.ATTENDANCE.VIEW_ALL),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const date = (req.query.date as string) || new Date().toISOString().split("T")[0];
@@ -125,7 +104,7 @@ router.patch(
   "/employee/:id/records/:date",
   validateParams(attendanceRecordParamsSchema),
   validateBody(attendanceRecordUpdateSchema),
-  ensureAttendanceAccess("edit"),
+  checkPermission(PERMISSIONS.ATTENDANCE.MANAGE),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await AttendanceService.updateEmployeeAttendanceRecord({

@@ -114,9 +114,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     // MANAGER — Full access
     [UserRole.MANAGER]: ALL_PERMISSIONS,
 
-    // EMPLOYEE — Self-service only
+    // EMPLOYEE — Can view attendance board & schedule of all employees
     [UserRole.EMPLOYEE]: [
         PERMISSIONS.ATTENDANCE.VIEW,
+        PERMISSIONS.ATTENDANCE.VIEW_ALL,
         PERMISSIONS.ATTENDANCE.CHECK_IN,
 
         PERMISSIONS.LEAVE.VIEW_OWN,

@@ -99,6 +99,15 @@
   font-size: ds.$font-size-sm;
 }
 
+.notice {
+  margin-bottom: ds.$space-4;
+  padding: ds.$space-3;
+  border-radius: ds.$radius-md;
+  background: rgba(#64748b, 0.08);
+  color: #475569;
+  font-size: ds.$font-size-sm;
+}
+
 .loading {
   display: flex;
   align-items: center;
@@ -146,6 +155,27 @@
   color: ds.$text-primary;
 }
 
+.summarySingle {
+  @include ds.card-base;
+  margin-bottom: ds.$space-5;
+  padding: ds.$space-3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ds.$space-2;
+}
+
+.summarySingleLabel {
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+}
+
+.summarySingleValue {
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+  font-size: ds.$font-size-base;
+  color: ds.$text-primary;
+}
+
 // ── Status badge ──
 .statusBadge {
   @include ds.badge;
@@ -156,6 +186,82 @@
 .statusLate { background: rgba(ds.$warning, 0.12); color: ds.$warning-text-dark; }
 .statusAbsent { background: rgba(ds.$error, 0.1); color: ds.$error-text-dark; }
 .statusMissing { background: rgba(ds.$warning, 0.15); color: ds.$warning-text-dark; }
+.statusOff { background: rgba(#64748b, 0.12); color: #475569; }
+
+.scheduleCard {
+  @include ds.card-base;
+  margin-bottom: ds.$space-4;
+  padding: ds.$space-3;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+}
+
+.scheduleHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ds.$space-2;
+  flex-wrap: wrap;
+}
+
+.scheduleName {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.scheduleSource {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 ds.$space-2;
+  border-radius: ds.$radius-full;
+  font-size: 11px;
+  font-weight: ds.$font-weight-semibold;
+  background: ds.$neutral-100;
+  color: ds.$text-secondary;
+}
+
+.scheduleRanges {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+}
+
+.scheduleRange,
+.scheduleRangeMuted {
+  font-size: ds.$font-size-sm;
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+}
+
+.scheduleRange {
+  color: ds.$text-primary;
+  font-weight: ds.$font-weight-semibold;
+}
+
+.scheduleRangeMuted {
+  color: ds.$text-tertiary;
+}
+
+.scheduleMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ds.$space-2;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+  flex-wrap: wrap;
+}
+
+.scheduleFallback {
+  margin-bottom: ds.$space-4;
+  padding: ds.$space-3;
+  border-radius: ds.$radius-md;
+  background: ds.$neutral-50;
+  color: ds.$text-tertiary;
+  font-size: ds.$font-size-sm;
+}
 
 // ── Logs list ──
 .sectionTitle {

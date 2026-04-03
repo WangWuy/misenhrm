@@ -16,13 +16,19 @@ export interface WorkScheduleOption {
 export interface ScheduleBoardDay {
   date: string;
   isEmploymentDay: boolean;
+  assignmentType: 'work' | 'off';
+  isDayOff: boolean;
   workScheduleId: number | null;
   workScheduleName: string | null;
   effectiveStartTime: string | null;
   effectiveEndTime: string | null;
+  effectiveLunchStart: string | null;
+  effectiveLunchEnd: string | null;
   overrideStartTime: string | null;
   overrideEndTime: string | null;
-  source: 'default' | 'assigned' | 'override' | 'inactive';
+  overrideLunchStart: string | null;
+  overrideLunchEnd: string | null;
+  source: 'default' | 'assigned' | 'override' | 'inactive' | 'off';
 }
 
 export interface ScheduleBoardEmployee {

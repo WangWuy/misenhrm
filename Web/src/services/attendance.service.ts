@@ -3,7 +3,7 @@ import api from '@/lib/api';
 export const attendanceApi = {
   getToday: () => api.get('/attendance/today'),
   getMyAttendance: (month: string) => api.get(`/attendance/my?month=${month}`),
-  getAccessibleEmployees: () => api.get('/attendance/accessible-employees'),
+  getMyScheduleBoard: (month: string) => api.get(`/attendance/my/schedule-board?month=${month}`),
   getEmployeeAttendance: (id: number, month: string) => api.get(`/attendance/employee/${id}?month=${month}`),
   getEmployeeLogs: (id: number, date: string) => api.get(`/attendance/employee/${id}/logs?date=${date}`),
   updateEmployeeRecord: (
@@ -37,9 +37,6 @@ export const attendanceApi = {
 export const employeeApi = {
   getAll: (params?: Record<string, string | number>) => api.get('/employees', { params }),
   getById: (id: number) => api.get(`/employees/${id}`),
-  getAttendanceViewers: (id: number) => api.get(`/employees/${id}/attendance-viewers`),
-  updateAttendanceViewers: (id: number, viewerUserIds: number[]) =>
-    api.put(`/employees/${id}/attendance-viewers`, { viewerUserIds }),
   create: (data: Record<string, unknown>) => api.post('/employees', data),
   update: (id: number, data: Record<string, unknown>) => api.put(`/employees/${id}`, data),
   assignFingerprint: (id: number, fingerprintId: number) => api.patch(`/employees/${id}/fingerprint`, { fingerprintId }),
@@ -67,17 +64,23 @@ export const shiftAssignmentApi = {
   getAssignments: (employeeId: number, start: string, end: string) =>
     api.get(`/employees/${employeeId}/shifts?start=${start}&end=${end}`),
   assign: (employeeId: number, data: {
-    workScheduleId: number;
+    assignmentType?: 'work' | 'off';
+    workScheduleId?: number | null;
     date: string;
     overrideStartTime?: string | null;
     overrideEndTime?: string | null;
+    overrideLunchStart?: string | null;
+    overrideLunchEnd?: string | null;
   }) =>
     api.post(`/employees/${employeeId}/shifts`, data),
   bulkAssign: (employeeId: number, data: {
-    workScheduleId: number;
+    assignmentType?: 'work' | 'off';
+    workScheduleId?: number | null;
     dates: string[];
     overrideStartTime?: string | null;
     overrideEndTime?: string | null;
+    overrideLunchStart?: string | null;
+    overrideLunchEnd?: string | null;
   }) =>
     api.post(`/employees/${employeeId}/shifts/bulk`, data),
   batch: (
@@ -86,9 +89,12 @@ export const shiftAssignmentApi = {
       | {
           mode: 'apply';
           dates: string[];
-          workScheduleId: number;
+          assignmentType?: 'work' | 'off';
+          workScheduleId?: number | null;
           overrideStartTime?: string | null;
           overrideEndTime?: string | null;
+          overrideLunchStart?: string | null;
+          overrideLunchEnd?: string | null;
         }
       | {
           mode: 'reset';

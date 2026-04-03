@@ -7,7 +7,6 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/providers/AuthProvider';
 import { PERMISSIONS } from '@/constants/permissions';
 import { UserRole } from '@/types/user';
-import { EmployeeShiftCalendar } from './EmployeeShiftCalendar';
 import styles from './EmployeeFormModal.module.scss';
 
 // ─── Types ───
@@ -29,13 +28,6 @@ interface FieldErrors {
   fullName?: string;
   email?: string;
   password?: string;
-}
-
-interface AttendanceViewerOption {
-  id: number;
-  fullName: string;
-  email: string;
-  employeeCode?: string | null;
 }
 
 interface EmployeeFormModalProps {
@@ -87,15 +79,11 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
   const [showPassword, setShowPassword] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
-  const [viewerOptions, setViewerOptions] = useState<AttendanceViewerOption[]>([]);
-  const [selectedViewerIds, setSelectedViewerIds] = useState<number[]>([]);
-  const [viewerSearch, setViewerSearch] = useState('');
   const modalRef = useRef<HTMLDivElement>(null);
 
   const isEdit = editingId !== null;
   const canEditRole = user?.role === UserRole.MANAGER;
   const canDeleteEmployee = hasPermission(PERMISSIONS.EMPLOYEES.DELETE);
-  const [activeTab, setActiveTab] = useState<'info' | 'shifts'>('info');
 
   // Load employee data for edit mode
   useEffect(() => {
@@ -103,15 +91,9 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
       setShowPassword(false);
       setLoading(true);
       setApiError(null);
-      Promise.all([
-        employeeApi.getById(editingId),
-        employeeApi.getAttendanceViewers(editingId),
-        employeeApi.getAll({ status: 1, limit: 200 }),
-      ])
-        .then(([employeeRes, viewerRes, optionsRes]) => {
+      employeeApi.getById(editingId)
+        .then((employeeRes) => {
           const emp = employeeRes.data.data;
-          const viewers = viewerRes.data.data?.viewers || [];
-          const options = optionsRes.data.data || [];
           setForm({
             fullName: emp.fullName || '',
             email: emp.email || '',
@@ -123,10 +105,6 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
             fingerprintId: emp.fingerprintId !== null ? String(emp.fingerprintId) : '',
             hireDate: emp.hireDate ? emp.hireDate.split('T')[0] : '',
           });
-          setSelectedViewerIds(viewers.map((viewer: AttendanceViewerOption) => viewer.id));
-          setViewerOptions(
-            options.filter((option: AttendanceViewerOption) => option.id !== editingId)
-          );
         })
         .catch((error: unknown) => setApiError(formatApiError(error)))
         .finally(() => setLoading(false));
@@ -135,10 +113,6 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
       setForm(INITIAL_FORM);
       setErrors({});
       setApiError(null);
-      setViewerOptions([]);
-      setSelectedViewerIds([]);
-      setViewerSearch('');
-      setActiveTab('info');
     }
   }, [isOpen, editingId, isEdit]);
 
@@ -196,7 +170,6 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
     try {
       if (isEdit) {
         await employeeApi.update(editingId, payload);
-        await employeeApi.updateAttendanceViewers(editingId, selectedViewerIds);
       } else {
         await employeeApi.create(payload);
       }
@@ -233,24 +206,6 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
 
   if (!isOpen) return null;
 
-  const filteredViewerOptions = viewerOptions.filter((option) => {
-    if (!viewerSearch.trim()) return true;
-    const searchValue = viewerSearch.trim().toLowerCase();
-    return (
-      option.fullName.toLowerCase().includes(searchValue) ||
-      option.email.toLowerCase().includes(searchValue) ||
-      (option.employeeCode || '').toLowerCase().includes(searchValue)
-    );
-  });
-
-  const toggleViewer = (viewerId: number) => {
-    setSelectedViewerIds((prev) =>
-      prev.includes(viewerId)
-        ? prev.filter((currentId) => currentId !== viewerId)
-        : [...prev, viewerId]
-    );
-  };
-
   return (
     <>
       <div className={styles.overlay} onClick={onClose} aria-modal="true" role="dialog">
@@ -275,31 +230,9 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
             </button>
           </div>
 
-          {/* Tabs (edit mode only) */}
-          {isEdit && (
-            <div className={styles.tabs}>
-              <button
-                id="tab-info"
-                className={`${styles.tab} ${activeTab === 'info' ? styles.tabActive : ''}`}
-                onClick={() => setActiveTab('info')}
-              >
-                👤 Thông tin
-              </button>
-              <button
-                id="tab-shifts"
-                className={`${styles.tab} ${activeTab === 'shifts' ? styles.tabActive : ''}`}
-                onClick={() => setActiveTab('shifts')}
-              >
-                📅 Xếp ca
-              </button>
-            </div>
-          )}
-
           {/* Body */}
           <div className={styles.body}>
-            {activeTab === 'shifts' && editingId ? (
-              <EmployeeShiftCalendar employeeId={editingId} />
-            ) : loading ? (
+            {loading ? (
               <div className={styles.loading}>
                 <div className={styles.loadingSpinner} />
               </div>
@@ -445,70 +378,6 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
                       min={0}
                     />
                   </div>
-
-                  <div className={styles.sectionTitle}>Phân quyền attendance</div>
-
-                  {isEdit ? (
-                    <div className={`${styles.field} ${styles.fullWidth}`}>
-                      <label className={styles.label}>Người được xem / sửa công</label>
-                      <input
-                        type="text"
-                        className={styles.input}
-                        value={viewerSearch}
-                        onChange={(e) => setViewerSearch(e.target.value)}
-                        placeholder="Tìm theo tên, email, mã NV..."
-                      />
-
-                      <div className={styles.viewerChips}>
-                        {selectedViewerIds.length === 0 && (
-                          <span className={styles.viewerHint}>Chưa có người được phân quyền attendance</span>
-                        )}
-                        {selectedViewerIds.map((viewerId) => {
-                          const viewer = viewerOptions.find((option) => option.id === viewerId);
-                          if (!viewer) return null;
-                          return (
-                            <button
-                              key={viewer.id}
-                              type="button"
-                              className={styles.viewerChip}
-                              onClick={() => toggleViewer(viewer.id)}
-                            >
-                              {viewer.fullName}
-                              <span>×</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className={styles.viewerList}>
-                        {filteredViewerOptions.map((viewer) => {
-                          const active = selectedViewerIds.includes(viewer.id);
-                          return (
-                            <button
-                              key={viewer.id}
-                              type="button"
-                              className={`${styles.viewerOption} ${active ? styles.viewerOptionActive : ''}`}
-                              onClick={() => toggleViewer(viewer.id)}
-                            >
-                              <span className={styles.viewerName}>{viewer.fullName}</span>
-                              <span className={styles.viewerMeta}>
-                                {viewer.employeeCode || 'Không có mã NV'} · {viewer.email}
-                              </span>
-                            </button>
-                          );
-                        })}
-                        {filteredViewerOptions.length === 0 && (
-                          <div className={styles.viewerEmpty}>Không tìm thấy user phù hợp</div>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className={`${styles.field} ${styles.fullWidth}`}>
-                      <div className={styles.viewerHint}>
-                        Lưu nhân viên trước để phân quyền attendance.
-                      </div>
-                    </div>
-                  )}
                 </div>
               </>
             )}

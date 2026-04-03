@@ -9,7 +9,7 @@
 
 export enum UserRole {
     MANAGER = 1,
-    EMPLOYEE = 4,
+    EMPLOYEE = 2,
 }
 
 // =====================================================
@@ -85,6 +85,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
 
     [UserRole.EMPLOYEE]: [
         PERMISSIONS.ATTENDANCE.VIEW,
+        PERMISSIONS.ATTENDANCE.VIEW_ALL,
         PERMISSIONS.ATTENDANCE.CHECK_IN,
         PERMISSIONS.LEAVE.VIEW_OWN,
         PERMISSIONS.LEAVE.REQUEST,

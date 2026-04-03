@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { Users, CheckCircle, XCircle, Clock, AlertTriangle, LogOut } from 'lucide-react';
 import TopBar from '@/components/layout/TopBar';
 import { attendanceApi } from '@/services/attendance.service';
 import { useAttendanceRefresh } from '@/hooks/useSocket';
@@ -12,8 +13,9 @@ function buildDonutGradient(data: DashboardData): string {
     { pct: (data.present / total) * 100, color: '#10b981' },
     { pct: (data.late / total) * 100, color: '#f59e0b' },
     { pct: (data.absent / total) * 100, color: '#ef4444' },
-    { pct: (data.missingCheckout / total) * 100, color: '#fbbf24' },
-    { pct: (Math.max(0, total - data.present - data.late - data.absent - data.missingCheckout) / total) * 100, color: '#e2e8f0' },
+    { pct: (data.missingCheckout / total) * 100, color: '#8b5cf6' },
+    { pct: (data.dayOff / total) * 100, color: '#64748b' },
+    { pct: (Math.max(0, total - data.present - data.late - data.absent - data.missingCheckout - data.dayOff) / total) * 100, color: '#e2e8f0' },
   ];
   let acc = 0;
   const stops = segments.map((s) => {
@@ -30,6 +32,7 @@ interface DashboardData {
   absent: number;
   missingCheckout: number;
   late: number;
+  dayOff: number;
   employees: {
     id: number;
     fullName: string;
@@ -45,7 +48,7 @@ const STATUS_MAP: Record<number, { label: string; class: string }> = {
   3: { label: 'Về sớm', class: 'earlyLeave' },
   4: { label: 'Vắng', class: 'absent' },
   5: { label: 'Thiếu checkout', class: 'missing' },
-  6: { label: 'Nghỉ phép', class: 'dayOff' },
+  6: { label: 'Ngày nghỉ', class: 'dayOff' },
 };
 
 function formatTime(iso: string | null): string {
@@ -57,8 +60,6 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState<string | null>(null);
 
   const fetchData = useCallback(() => {
     attendanceApi.getToday()
@@ -78,6 +79,10 @@ export default function DashboardPage() {
     month: 'long',
     day: 'numeric',
   });
+
+  const lateEmployees = data?.employees.filter((e) => e.status === 2) ?? [];
+  const missingCheckoutEmployees = data?.employees.filter((e) => e.status === 5) ?? [];
+  const absentEmployees = data?.employees.filter((e) => e.status === 4) ?? [];
 
   return (
     <>
@@ -102,7 +107,7 @@ export default function DashboardPage() {
             {/* Stat Cards */}
             <div className={styles.stats}>
               <div className={`${styles.statCard} ${styles.total}`}>
-                <div className={styles.statIcon}>👥</div>
+                <div className={styles.statIcon}><Users size={28} /></div>
                 <div className={styles.statInfo}>
                   <span className={styles.statValue}>{data.total}</span>
                   <span className={styles.statLabel}>Tổng nhân viên</span>
@@ -110,7 +115,7 @@ export default function DashboardPage() {
               </div>
 
               <div className={`${styles.statCard} ${styles.presentCard}`}>
-                <div className={styles.statIcon}>✅</div>
+                <div className={styles.statIcon}><CheckCircle size={28} /></div>
                 <div className={styles.statInfo}>
                   <span className={styles.statValue}>{data.present}</span>
                   <span className={styles.statLabel}>Có mặt</span>
@@ -121,7 +126,7 @@ export default function DashboardPage() {
               </div>
 
               <div className={`${styles.statCard} ${styles.absentCard}`}>
-                <div className={styles.statIcon}>❌</div>
+                <div className={styles.statIcon}><XCircle size={28} /></div>
                 <div className={styles.statInfo}>
                   <span className={styles.statValue}>{data.absent}</span>
                   <span className={styles.statLabel}>Vắng mặt</span>
@@ -129,15 +134,31 @@ export default function DashboardPage() {
               </div>
 
               <div className={`${styles.statCard} ${styles.lateCard}`}>
-                <div className={styles.statIcon}>⏰</div>
+                <div className={styles.statIcon}><Clock size={28} /></div>
                 <div className={styles.statInfo}>
                   <span className={styles.statValue}>{data.late}</span>
                   <span className={styles.statLabel}>Đi trễ</span>
                 </div>
               </div>
+
+              <div className={`${styles.statCard} ${styles.missingCard}`}>
+                <div className={styles.statIcon}><LogOut size={28} /></div>
+                <div className={styles.statInfo}>
+                  <span className={styles.statValue}>{data.missingCheckout}</span>
+                  <span className={styles.statLabel}>Thiếu checkout</span>
+                </div>
+              </div>
+
+              <div className={`${styles.statCard} ${styles.dayOffCard}`}>
+                <div className={styles.statIcon}><Clock size={28} /></div>
+                <div className={styles.statInfo}>
+                  <span className={styles.statValue}>{data.dayOff}</span>
+                  <span className={styles.statLabel}>Ngày nghỉ</span>
+                </div>
+              </div>
             </div>
 
-            {/* Middle row: Donut + Quick Sync */}
+            {/* Middle row: Donut + Highlights */}
             <div className={styles.middleRow}>
               {/* Donut chart */}
               <div className={styles.donutCard}>
@@ -158,43 +179,76 @@ export default function DashboardPage() {
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#10b981' }} />Có mặt ({data.present})</div>
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#f59e0b' }} />Đi trễ ({data.late})</div>
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#ef4444' }} />Vắng ({data.absent})</div>
-                    <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#fbbf24' }} />Thiếu CO ({data.missingCheckout})</div>
+                    <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#8b5cf6' }} />Thiếu CO ({data.missingCheckout})</div>
+                    <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#64748b' }} />Ngày nghỉ ({data.dayOff})</div>
                   </div>
                 </div>
               </div>
 
-              {/* Quick sync widget */}
-              <div className={styles.syncCard}>
-                <h3 className={styles.syncTitle}>⚡ Đồng bộ nhanh</h3>
-                <button
-                  className={styles.btnSync}
-                  onClick={async () => {
-                    setSyncing(true);
-                    try {
-                      await attendanceApi.syncAll();
-                      setLastSync(new Date().toLocaleTimeString('vi-VN'));
-                      fetchData();
-                    } catch { /* ignore */ }
-                    setSyncing(false);
-                  }}
-                  disabled={syncing}
-                >
-                  {syncing ? '⏳ Đang đồng bộ...' : '🔄 Đồng bộ ngay'}
-                </button>
-                {lastSync && (
-                  <span className={styles.lastSyncText}>Lần cuối: {lastSync}</span>
+              {/* Highlights card */}
+              <div className={styles.highlightCard}>
+                <h3 className={styles.highlightTitle}>
+                  <AlertTriangle size={16} /> Cần lưu ý
+                </h3>
+
+                {lateEmployees.length === 0 && missingCheckoutEmployees.length === 0 && absentEmployees.length === 0 && (
+                  <div className={styles.highlightEmpty}>
+                    <CheckCircle size={32} />
+                    <span>Không có vấn đề cần lưu ý</span>
+                  </div>
                 )}
 
-                {/* Late employees highlight */}
-                {data.employees.filter((e) => e.status === 2).length > 0 && (
-                  <div className={styles.lateSection}>
-                    <h4 className={styles.lateTitle}>⏰ Nhân viên đi trễ</h4>
-                    {data.employees.filter((e) => e.status === 2).map((emp) => (
-                      <div key={emp.id} className={styles.lateItem}>
-                        <span className={styles.lateName}>{emp.fullName}</span>
-                        <span className={styles.lateTime}>{formatTime(emp.checkIn)}</span>
-                      </div>
-                    ))}
+                {/* Late employees */}
+                {lateEmployees.length > 0 && (
+                  <div className={styles.highlightSection}>
+                    <div className={styles.highlightSectionHeader}>
+                      <Clock size={14} />
+                      <span>Đi trễ ({lateEmployees.length})</span>
+                    </div>
+                    <div className={styles.highlightList}>
+                      {lateEmployees.map((emp) => (
+                        <div key={emp.id} className={styles.highlightItem}>
+                          <span className={styles.highlightName}>{emp.fullName}</span>
+                          <span className={`${styles.highlightTime} ${styles.lateTime}`}>{formatTime(emp.checkIn)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Missing checkout */}
+                {missingCheckoutEmployees.length > 0 && (
+                  <div className={styles.highlightSection}>
+                    <div className={styles.highlightSectionHeader}>
+                      <LogOut size={14} />
+                      <span>Thiếu checkout ({missingCheckoutEmployees.length})</span>
+                    </div>
+                    <div className={styles.highlightList}>
+                      {missingCheckoutEmployees.map((emp) => (
+                        <div key={emp.id} className={styles.highlightItem}>
+                          <span className={styles.highlightName}>{emp.fullName}</span>
+                          <span className={styles.highlightTime}>{formatTime(emp.checkIn)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Absent employees */}
+                {absentEmployees.length > 0 && (
+                  <div className={styles.highlightSection}>
+                    <div className={styles.highlightSectionHeader}>
+                      <XCircle size={14} />
+                      <span>Vắng mặt ({absentEmployees.length})</span>
+                    </div>
+                    <div className={styles.highlightList}>
+                      {absentEmployees.map((emp) => (
+                        <div key={emp.id} className={styles.highlightItem}>
+                          <span className={styles.highlightName}>{emp.fullName}</span>
+                          <span className={`${styles.highlightBadge} ${styles.absentBadge}`}>Vắng</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -233,7 +287,7 @@ export default function DashboardPage() {
                     })}
                     {data.employees.length === 0 && (
                       <tr>
-                        <td colSpan={5} className={styles.empty}>Chưa có dữ liệu chấm công hôm nay</td>
+                        <td colSpan={4} className={styles.empty}>Chưa có dữ liệu chấm công hôm nay</td>
                       </tr>
                     )}
                   </tbody>

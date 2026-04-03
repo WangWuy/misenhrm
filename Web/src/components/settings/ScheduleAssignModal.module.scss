@@ -1,0 +1,373 @@
+@use '@/styles/design-system' as ds;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: ds.$space-4;
+  background: rgba(15, 23, 42, 0.52);
+}
+
+.modal {
+  width: min(100%, 900px);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: ds.$surface-card;
+  border-radius: ds.$radius-xl;
+  box-shadow:
+    0 24px 64px -12px rgba(15, 23, 42, 0.28),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: ds.$space-4;
+  padding: ds.$space-5 ds.$space-6;
+  border-bottom: 1px solid ds.$border-default;
+}
+
+.headerInfo {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+}
+
+.title {
+  margin: 0;
+  font-size: ds.$font-size-xl;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+}
+
+.subtitle {
+  margin: 0;
+  color: ds.$text-secondary;
+  font-size: ds.$font-size-sm;
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: ds.$radius-md;
+  background: transparent;
+  color: ds.$text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    background: ds.$surface-hover;
+    color: ds.$text-primary;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-4;
+  overflow-y: auto;
+  padding: ds.$space-5 ds.$space-6;
+}
+
+.scheduleCard,
+.employeeSection,
+.summaryCard {
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-lg;
+  background: ds.$surface-card;
+}
+
+.scheduleCard {
+  padding: ds.$space-4;
+  background:
+    linear-gradient(135deg, rgba(ds.$brand-500, 0.08), rgba(ds.$brand-500, 0.02)),
+    ds.$surface-card;
+}
+
+.scheduleHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: ds.$space-4;
+}
+
+.scheduleName {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+  margin: ds.$space-1 0 0;
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.defaultBadge {
+  padding: 2px ds.$space-2;
+  border-radius: ds.$radius-full;
+  background: rgba(ds.$brand-500, 0.12);
+  color: ds.$brand-700;
+  font-size: 11px;
+  font-weight: ds.$font-weight-semibold;
+}
+
+.scheduleTime {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+  text-align: right;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: ds.$space-4;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+
+  span {
+    @include ds.form-label;
+  }
+}
+
+.input {
+  @include ds.form-input;
+}
+
+.employeeSection,
+.summaryCard {
+  padding: ds.$space-4;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: ds.$space-3;
+  margin-bottom: ds.$space-3;
+}
+
+.sectionEyebrow {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: ds.$font-weight-semibold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: ds.$text-tertiary;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: ds.$font-size-base;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.sectionMeta {
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+}
+
+.employeeList {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-2;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.employeeOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ds.$space-4;
+  width: 100%;
+  padding: ds.$space-3 ds.$space-4;
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-md;
+  background: ds.$surface-card;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color ds.$transition-fast, background ds.$transition-fast, box-shadow ds.$transition-fast;
+
+  &:hover {
+    border-color: ds.$brand-300;
+    background: ds.$brand-50;
+  }
+}
+
+.employeeOptionActive {
+  border-color: ds.$brand-500;
+  background: rgba(ds.$brand-500, 0.08);
+  box-shadow: 0 0 0 3px rgba(ds.$brand-500, 0.12);
+}
+
+.employeeMain,
+.employeeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.employeeMain {
+  min-width: 0;
+
+  strong {
+    font-size: ds.$font-size-sm;
+    color: ds.$text-primary;
+  }
+
+  span {
+    font-size: ds.$font-size-sm;
+    color: ds.$text-secondary;
+    word-break: break-word;
+  }
+}
+
+.employeeMeta {
+  flex-shrink: 0;
+  align-items: flex-end;
+  font-size: 12px;
+  color: ds.$text-tertiary;
+}
+
+.warningBox,
+.infoBox,
+.errorBox,
+.loadingState,
+.emptyState {
+  border-radius: ds.$radius-md;
+  padding: ds.$space-3 ds.$space-4;
+  font-size: ds.$font-size-sm;
+}
+
+.warningBox {
+  background: rgba(ds.$warning, 0.1);
+  border: 1px solid rgba(ds.$warning, 0.28);
+  color: ds.$warning-text-dark;
+
+  p {
+    margin: 0;
+  }
+
+  p + p {
+    margin-top: ds.$space-2;
+  }
+}
+
+.infoBox {
+  background: rgba(ds.$brand-500, 0.08);
+  border: 1px solid rgba(ds.$brand-500, 0.18);
+  color: ds.$brand-700;
+}
+
+.errorBox {
+  background: rgba(ds.$error, 0.08);
+  border: 1px solid rgba(ds.$error, 0.26);
+  color: ds.$error-text-dark;
+}
+
+.loadingState {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  background: ds.$neutral-50;
+  border: 1px solid ds.$border-default;
+  color: ds.$text-secondary;
+}
+
+.emptyState {
+  border: 1px dashed ds.$border-default;
+  background: ds.$neutral-50;
+  color: ds.$text-secondary;
+  text-align: center;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid ds.$border-default;
+  border-top-color: ds.$brand-500;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: ds.$space-3;
+  padding: ds.$space-4 ds.$space-6;
+  border-top: 1px solid ds.$border-default;
+}
+
+.btnCancel {
+  @include ds.btn-ghost;
+}
+
+.btnPrimary {
+  @include ds.btn-primary;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .modal {
+    width: 100%;
+    max-height: 100vh;
+    border-radius: ds.$radius-lg;
+  }
+
+  .header,
+  .body,
+  .footer {
+    padding-left: ds.$space-4;
+    padding-right: ds.$space-4;
+  }
+
+  .scheduleHeader,
+  .sectionHeader,
+  .employeeOption,
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .scheduleTime,
+  .employeeMeta {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .controls {
+    grid-template-columns: 1fr;
+  }
+}

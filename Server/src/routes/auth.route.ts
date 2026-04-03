@@ -2,11 +2,12 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { requireAuth } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import { authLimiter } from '../middlewares/rate-limit.middleware';
-import { loginSchema, refreshTokenSchema } from '../validators/user.validator';
+import { loginSchema, refreshTokenSchema, updateProfileSchema } from '../validators/user.validator';
 import { AuthService } from '../services/auth.service';
 import { User } from '../models/user.model';
 import { OK } from '../utils/response.helper';
 import bcrypt from 'bcryptjs';
+import { Op } from 'sequelize';
 
 const router = Router();
 
@@ -65,12 +66,12 @@ router.get('/me', requireAuth, async (req: Request, res: Response, next: NextFun
 
 /**
  * PUT /api/auth/profile
- * Update current user's profile (fullName, phone)
+ * Update current user's profile (fullName, phone, email)
  */
-router.put('/profile', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.put('/profile', requireAuth, validateBody(updateProfileSchema), async (req: Request, res: Response, next: NextFunction) => {
     try {
         const userId = (req as any).user.id;
-        const { fullName, phone } = req.body;
+        const { fullName, phone, email } = req.body;
 
         const user = await User.findByPk(userId);
         if (!user || user.isDelete) {
@@ -78,8 +79,25 @@ router.put('/profile', requireAuth, async (req: Request, res: Response, next: Ne
         }
 
         const updates: Record<string, unknown> = {};
-        if (fullName && fullName.trim()) updates.fullName = fullName.trim();
-        if (phone !== undefined) updates.phone = phone?.trim() || null;
+        if (fullName !== undefined) updates.fullName = fullName;
+        if (phone !== undefined) updates.phone = phone;
+
+        if (email !== undefined) {
+            const existingUser = await User.findOne({
+                where: {
+                    id: { [Op.ne]: userId },
+                    email,
+                    isDelete: false,
+                },
+                attributes: ['id'],
+            });
+
+            if (existingUser) {
+                return res.status(400).json({ success: false, message: 'Email đã được sử dụng' });
+            }
+
+            updates.email = email;
+        }
 
         await user.update(updates);
         OK.Result(res, user.toSafeJSON(), 'Cập nhật thông tin thành công');
@@ -128,4 +146,3 @@ router.put('/change-password', requireAuth, async (req: Request, res: Response, 
 });
 
 export default router;
-

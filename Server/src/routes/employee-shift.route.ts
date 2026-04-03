@@ -3,7 +3,6 @@ import { validateBody } from "../middlewares/validate.middleware";
 import { requireAuth } from "../middlewares/auth.middleware";
 import { UserRole } from "../constants/permissions.constant";
 import { EmployeeShiftAssignmentService } from "../services/employee-shift-assignment.service";
-import { AttendanceAccessService } from "../services/attendance-access.service";
 import { AttendanceService } from "../services/attendance.service";
 import { OK } from "../utils/response.helper";
 import { ForbiddenError, BadRequestError } from "../errors";
@@ -14,15 +13,10 @@ const router = Router({ mergeParams: true });
 
 router.use(requireAuth);
 
-// ============================================================
-// HELPER: check if caller can manage shifts for a given employee
-// Admin / HR → always yes | AttendanceViewer → only their assigned
-// ============================================================
-
-async function canManageShifts(actorId: number, actorRole: number, employeeId: number): Promise<boolean> {
-  if (actorRole === (UserRole.MANAGER as number)) return true;
-  const access = await AttendanceAccessService.getAccessForUser(actorId, employeeId);
-  return access.canEdit;
+function ensureManager(actorRole: number) {
+  if (actorRole !== (UserRole.MANAGER as number)) {
+    throw new ForbiddenError("Bạn không có quyền xếp ca");
+  }
 }
 
 async function recalculateAndEmit(employeeId: number, dates: string[]) {
@@ -32,19 +26,11 @@ async function recalculateAndEmit(employeeId: number, dates: string[]) {
   const io = getSocketInstance();
   if (!io) return;
 
-  const recipientUserIds = [
-    employeeId,
-    ...(await AttendanceAccessService.getViewerIdsForEmployee(employeeId)),
-  ];
-  const uniqueRecipientIds = [...new Set(recipientUserIds)];
-
   changedDates.forEach((date) => {
-    uniqueRecipientIds.forEach((recipientUserId) => {
-      io.to(`user:${recipientUserId}`).emit("attendance:updated", {
-        employeeId,
-        date,
-        timestamp: new Date().toISOString(),
-      });
+    io.to(`user:${employeeId}`).emit("attendance:updated", {
+      employeeId,
+      date,
+      timestamp: new Date().toISOString(),
     });
 
     io.to(`role:${UserRole.MANAGER}`).emit("attendance:updated", {
@@ -61,10 +47,7 @@ async function recalculateAndEmit(employeeId: number, dates: string[]) {
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const employeeId = Number(req.params.id);
-    const actorId = Number(req.user!.id);
-
-    const access = await AttendanceAccessService.getAccessForUser(actorId, employeeId);
-    if (!access.canView) throw new ForbiddenError("Bạn không có quyền xem lịch ca của nhân viên này");
+    ensureManager(Number(req.user!.role));
 
     const { start, end } = req.query as { start?: string; end?: string };
     if (!start || !end) throw new BadRequestError("Cần truyền start và end (YYYY-MM-DD)");
@@ -87,18 +70,17 @@ router.post(
     try {
       const employeeId = Number(req.params.id);
       const actorId = Number(req.user!.id);
-      const actorRole = Number(req.user!.role);
+      ensureManager(Number(req.user!.role));
 
-      if (!(await canManageShifts(actorId, actorRole, employeeId))) {
-        throw new ForbiddenError("Bạn không có quyền xếp ca cho nhân viên này");
-      }
-
-      const { workScheduleId, date, overrideStartTime, overrideEndTime } = req.body;
+      const { assignmentType, workScheduleId, date, overrideStartTime, overrideEndTime, overrideLunchStart, overrideLunchEnd } = req.body;
       const assignment = await EmployeeShiftAssignmentService.assign(employeeId, {
+        assignmentType,
         workScheduleId,
         date,
         overrideStartTime,
         overrideEndTime,
+        overrideLunchStart,
+        overrideLunchEnd,
       }, actorId);
       await recalculateAndEmit(employeeId, [date]);
       OK.Created(res, assignment, "Gán ca làm việc thành công");
@@ -119,20 +101,18 @@ router.post(
     try {
       const employeeId = Number(req.params.id);
       const actorId = Number(req.user!.id);
-      const actorRole = Number(req.user!.role);
+      ensureManager(Number(req.user!.role));
 
-      if (!(await canManageShifts(actorId, actorRole, employeeId))) {
-        throw new ForbiddenError("Bạn không có quyền xếp ca cho nhân viên này");
-      }
-
-      const { workScheduleId, dates, overrideStartTime, overrideEndTime } = req.body;
-      const results = await EmployeeShiftAssignmentService.bulkAssign(
-        employeeId,
+      const { assignmentType, workScheduleId, dates, overrideStartTime, overrideEndTime, overrideLunchStart, overrideLunchEnd } = req.body;
+      const results = await EmployeeShiftAssignmentService.bulkAssign(employeeId, {
+        assignmentType,
         workScheduleId,
         dates,
-        actorId,
-        { overrideStartTime, overrideEndTime }
-      );
+        overrideStartTime,
+        overrideEndTime,
+        overrideLunchStart,
+        overrideLunchEnd,
+      }, actorId);
       await recalculateAndEmit(employeeId, dates);
       OK.Result(res, { assigned: results.length }, `Đã xếp ca cho ${results.length} ngày`);
     } catch (error) {
@@ -148,11 +128,7 @@ router.post(
     try {
       const employeeId = Number(req.params.id);
       const actorId = Number(req.user!.id);
-      const actorRole = Number(req.user!.role);
-
-      if (!(await canManageShifts(actorId, actorRole, employeeId))) {
-        throw new ForbiddenError("Bạn không có quyền xếp ca cho nhân viên này");
-      }
+      ensureManager(Number(req.user!.role));
 
       const result = await EmployeeShiftAssignmentService.applyBatch(employeeId, actorId, req.body);
       await recalculateAndEmit(employeeId, result.dates);
@@ -181,12 +157,7 @@ router.delete(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const employeeId = Number(req.params.id);
-      const actorId = Number(req.user!.id);
-      const actorRole = Number(req.user!.role);
-
-      if (!(await canManageShifts(actorId, actorRole, employeeId))) {
-        throw new ForbiddenError("Bạn không có quyền xếp ca cho nhân viên này");
-      }
+      ensureManager(Number(req.user!.role));
 
       await EmployeeShiftAssignmentService.removeAssignment(employeeId, req.params.date);
       await recalculateAndEmit(employeeId, [req.params.date]);

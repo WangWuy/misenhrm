@@ -7,7 +7,6 @@ import { UserRole } from "../constants/permissions.constant";
 import { EmployeeService } from "../services/employee.service";
 import { OK, Err } from "../utils/response.helper";
 import { createEmployeeSchema, updateEmployeeSchema } from "../validators/employee.validator";
-import { attendanceViewerSchema } from "../validators/attendance.validator";
 
 const router = Router();
 
@@ -44,35 +43,6 @@ router.get("/:id", checkPermission(PERMISSIONS.EMPLOYEES.VIEW), async (req: Requ
     next(error);
   }
 });
-
-/**
- * GET /api/employees/:id/attendance-viewers
- */
-router.get("/:id/attendance-viewers", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const viewers = await EmployeeService.getAttendanceViewers(Number(req.params.id));
-    OK.Result(res, { viewers });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * PUT /api/employees/:id/attendance-viewers
- */
-router.put(
-  "/:id/attendance-viewers",
-  checkPermission(PERMISSIONS.EMPLOYEES.UPDATE),
-  validateBody(attendanceViewerSchema),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const viewers = await EmployeeService.updateAttendanceViewers(Number(req.params.id), req.body.viewerUserIds || []);
-      OK.Result(res, { viewers }, "Cập nhật phân quyền attendance thành công");
-    } catch (error) {
-      next(error);
-    }
-  }
-);
 
 /**
  * POST /api/employees

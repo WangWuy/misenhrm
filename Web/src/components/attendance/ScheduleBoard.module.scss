@@ -51,7 +51,7 @@
   position: sticky !important;
   left: 0;
   z-index: 3 !important;
-  min-width: 180px;
+  min-width: 148px;
   background: ds.$surface-card !important;
   border-right: 2px solid ds.$border-default !important;
   text-align: left;
@@ -80,7 +80,45 @@
 }
 
 .dayCol {
-  min-width: 104px;
+  min-width: 110px;
+  padding: 4px 2px !important;
+  vertical-align: middle;
+  line-height: 1.2;
+
+  .dayNum {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .dayDow {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    color: #888;
+  }
+}
+
+.weekend {
+  background-color: #fdf6ec;
+
+  .dayDow {
+    color: #e0854a;
+  }
+}
+
+.dayColToday {
+  background: rgba(ds.$brand-500, 0.1) !important;
+  color: ds.$brand-700 !important;
+  box-shadow: inset 0 -2px 0 rgba(ds.$brand-600, 0.56);
+
+  .dayNum {
+    color: ds.$brand-700;
+  }
+
+  .dayDow {
+    color: ds.$brand-600;
+  }
 }
 
 .dayCellWrap {
@@ -88,9 +126,13 @@
   background: ds.$surface-card;
 }
 
+.dayCellWrapToday {
+  background: rgba(ds.$brand-500, 0.08);
+}
+
 .dayCell {
   width: 100%;
-  min-height: 74px;
+  min-height: 92px;
   padding: ds.$space-2;
   border: 1px solid ds.$border-default;
   border-radius: ds.$radius-md;
@@ -120,7 +162,8 @@
 }
 
 .dayCellAssigned,
-.dayCellOverride {
+.dayCellOverride,
+.dayCellOff {
   border-width: 1px;
 }
 
@@ -130,6 +173,11 @@
 
 .dayCellOverride {
   box-shadow: inset 0 0 0 1px rgba(ds.$brand-500, 0.12);
+}
+
+.dayCellOff {
+  background: linear-gradient(180deg, rgba(#e2e8f0, 0.9), rgba(#f8fafc, 1));
+  box-shadow: inset 0 0 0 1px rgba(#64748b, 0.12);
 }
 
 .dayCellInactive {
@@ -152,6 +200,7 @@
 
 .dayCellSelectable {
   box-shadow: inset 0 0 0 1px rgba(ds.$brand-500, 0.25);
+  cursor: cell;
 }
 
 .scheduleName {
@@ -164,6 +213,15 @@
   color: ds.$text-secondary;
   font-family: 'SF Mono', 'Fira Mono', monospace;
   font-size: 10px;
+  line-height: 1.25;
+}
+
+.scheduleTotal {
+  margin-top: auto;
+  color: ds.$text-primary;
+  font-size: 10px;
+  font-weight: ds.$font-weight-semibold;
+  line-height: 1.2;
 }
 
 .badge,

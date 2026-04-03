@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { RefreshCw, Gift, X } from 'lucide-react';
+import { RefreshCw, Info, X } from 'lucide-react';
 import { useVersionCheck } from '@/hooks/useVersionCheck';
 import styles from './UpdateBanner.module.scss';
 
@@ -30,7 +30,7 @@ export function UpdateBanner() {
                         onClick={() => router.push('/changelog')}
                         aria-label="Xem nội dung cập nhật"
                     >
-                        <Gift className={styles.sparkleIcon} />
+                        <Info className={styles.whatsNewIcon} />
                         Xem có gì mới
                     </button>
 

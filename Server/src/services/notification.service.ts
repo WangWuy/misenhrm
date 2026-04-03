@@ -1,6 +1,7 @@
 import { Op } from "sequelize";
 import { Notification, NotificationType } from "../models/notification.model";
-import { AttendanceAccessService } from "./attendance-access.service";
+import { User, UserStatus } from "../models/user.model";
+import { UserRole } from "../constants/permissions.constant";
 
 function formatTimeOnly(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
@@ -68,17 +69,25 @@ export const NotificationService = {
     const notificationDate = employees[0]?.date || new Date().toISOString().split("T")[0];
     const startOfDay = new Date(`${notificationDate}T00:00:00`);
     const endOfDay = new Date(`${notificationDate}T23:59:59`);
+    const managers = await User.findAll({
+      where: {
+        role: UserRole.MANAGER,
+        status: UserStatus.ACTIVE,
+        isDelete: false,
+      },
+      attributes: ["id"],
+    });
+    const managerIds = managers.map((manager) => manager.id);
 
     for (const employee of employees) {
       const checkInTime = formatTimeOnly(employee.checkIn);
-      const targets = await AttendanceAccessService.getNotificationRecipientIds(employee.userId);
-      if (!targets.length) {
+      if (!managerIds.length) {
         continue;
       }
 
       const existing = await Notification.findAll({
         where: {
-          userId: { [Op.in]: targets },
+          userId: { [Op.in]: managerIds },
           type: NotificationType.CHECKOUT_MISSING,
           createdAt: { [Op.between]: [startOfDay, endOfDay] },
           isDelete: false,
@@ -95,7 +104,7 @@ export const NotificationService = {
           .map((notification) => notification.userId)
       );
 
-      for (const targetUserId of targets) {
+      for (const targetUserId of managerIds) {
         recipientUserIds.add(targetUserId);
         if (alreadyNotified.has(targetUserId)) {
           continue;

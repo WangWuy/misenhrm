@@ -1,7 +1,6 @@
 import cron from "node-cron";
 import { UserRole } from "../constants/permissions.constant";
 import { AttendanceSyncService } from "../services/attendance-sync.service";
-import { AttendanceAccessService } from "../services/attendance-access.service";
 import logger from "../utils/logger";
 import { getSocketInstance } from "./socket-registry";
 
@@ -170,27 +169,13 @@ async function runSync(isRetry = false): Promise<void> {
     if (cloudSynced > 0 || totalDeviceSynced > 0 || totalProcessed > 0) {
       const io = getSocketInstance();
       if (io) {
-        const recipientUserIds = new Set<number>();
-
         for (const [employeeId, dates] of affectedDatesByUser.entries()) {
-          recipientUserIds.add(employeeId);
-          const viewerIds = await AttendanceAccessService.getViewerIdsForEmployee(employeeId);
-          viewerIds.forEach((viewerId) => recipientUserIds.add(viewerId));
-
           io.to(`user:${employeeId}`).emit("attendance:updated", {
             employeeId,
             dates: [...dates],
             timestamp: new Date().toISOString(),
           });
         }
-
-        recipientUserIds.forEach((recipientUserId) => {
-          if (affectedDatesByUser.has(recipientUserId)) return;
-          io.to(`user:${recipientUserId}`).emit("attendance:updated", {
-            employeeIds: [...affectedDatesByUser.keys()],
-            timestamp: new Date().toISOString(),
-          });
-        });
 
         io
           .to(`role:${UserRole.MANAGER}`)

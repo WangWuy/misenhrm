@@ -17,13 +17,15 @@ interface WorkSchedule {
 interface ShiftAssignment {
   id: number;
   date: string;
-  workScheduleId: number;
-  effectiveStartTime: string;
-  effectiveEndTime: string;
+  assignmentType: 'work' | 'off';
+  isDayOff: boolean;
+  workScheduleId: number | null;
+  effectiveStartTime: string | null;
+  effectiveEndTime: string | null;
   overrideStartTime: string | null;
   overrideEndTime: string | null;
-  source: 'assigned' | 'override';
-  workSchedule: WorkSchedule;
+  source: 'assigned' | 'override' | 'off';
+  workSchedule: WorkSchedule | null;
 }
 
 interface DateAssignmentMap {
@@ -85,6 +87,7 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
   const [assignments, setAssignments] = useState<DateAssignmentMap>({});
   const [loading, setLoading] = useState(false);
   const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(null);
+  const [selectedAssignmentType, setSelectedAssignmentType] = useState<'work' | 'off'>('work');
   const [bulkDates, setBulkDates] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -151,17 +154,22 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
       return;
     }
 
-    if (!selectedScheduleId) return;
     const existing = assignments[date];
-    const isSameSchedule = existing?.workScheduleId === selectedScheduleId;
+    const isSameSelection = selectedAssignmentType === 'off'
+      ? existing?.assignmentType === 'off'
+      : existing?.assignmentType === 'work' && existing?.workScheduleId === selectedScheduleId;
 
     try {
-      if (existing && isSameSchedule) {
+      if (existing && isSameSelection) {
         // Remove assignment (revert to default)
         await shiftAssignmentApi.remove(employeeId, date);
       } else {
-        // Assign selected schedule
-        await shiftAssignmentApi.assign(employeeId, { workScheduleId: selectedScheduleId, date });
+        if (selectedAssignmentType === 'off') {
+          await shiftAssignmentApi.assign(employeeId, { assignmentType: 'off', date });
+        } else {
+          if (!selectedScheduleId) return;
+          await shiftAssignmentApi.assign(employeeId, { assignmentType: 'work', workScheduleId: selectedScheduleId, date });
+        }
       }
       await loadAssignments();
     } catch {
@@ -172,16 +180,24 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
   // Bulk assign selected dates
   const handleBulkAssign = async () => {
     if (!canManage) return;
-    if (!selectedScheduleId || bulkDates.size === 0) return;
+    if ((selectedAssignmentType === 'work' && !selectedScheduleId) || bulkDates.size === 0) return;
     setSaving(true);
     try {
-      await shiftAssignmentApi.bulkAssign(employeeId, {
-        workScheduleId: selectedScheduleId,
-        dates: Array.from(bulkDates),
-      });
+      await shiftAssignmentApi.bulkAssign(employeeId, selectedAssignmentType === 'off'
+        ? {
+            assignmentType: 'off',
+            dates: Array.from(bulkDates),
+          }
+        : {
+            assignmentType: 'work',
+            workScheduleId: selectedScheduleId,
+            dates: Array.from(bulkDates),
+          });
       setBulkDates(new Set());
       await loadAssignments();
-      flash('success', `Đã gán ca cho ${bulkDates.size} ngày`);
+      flash('success', selectedAssignmentType === 'off'
+        ? `Đã đánh dấu nghỉ cho ${bulkDates.size} ngày`
+        : `Đã gán ca cho ${bulkDates.size} ngày`);
     } catch {
       flash('error', 'Lỗi khi gán ca theo đợt');
     } finally {
@@ -232,30 +248,53 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
 
         <div className={styles.scheduleSelector}>
           <label className={styles.selectorLabel}>
-            {canManage ? 'Chọn ca để gán:' : 'Danh sách ca làm việc:'}
+            {canManage ? 'Chọn lịch để gán:' : 'Danh sách lịch trong tháng:'}
           </label>
           <div className={styles.schedulePills}>
             {schedules.map((s) => (
               <button
                 key={s.id}
                 id={`shift-pill-${s.id}`}
-                className={`${styles.pill} ${selectedScheduleId === s.id ? styles.pillActive : ''}`}
-                style={selectedScheduleId === s.id ? { background: getShiftColor(s.id), borderColor: getShiftColor(s.id) } : {}}
-                onClick={() => canManage && setSelectedScheduleId(s.id)}
+                className={`${styles.pill} ${selectedAssignmentType === 'work' && selectedScheduleId === s.id ? styles.pillActive : ''}`}
+                style={selectedAssignmentType === 'work' && selectedScheduleId === s.id ? { background: getShiftColor(s.id), borderColor: getShiftColor(s.id) } : {}}
+                onClick={() => {
+                  if (!canManage) return;
+                  setSelectedAssignmentType('work');
+                  setSelectedScheduleId(s.id);
+                }}
                 disabled={!canManage}
               >
                 {s.name}
                 {s.isDefault && <span className={styles.pillDefault}>MĐ</span>}
               </button>
             ))}
+            <button
+              id="shift-pill-off"
+              className={`${styles.pill} ${selectedAssignmentType === 'off' ? styles.pillActiveOff : ''}`}
+              onClick={() => {
+                if (!canManage) return;
+                setSelectedAssignmentType('off');
+              }}
+              disabled={!canManage}
+            >
+              Off
+              <span className={styles.pillHint}>Ngày nghỉ</span>
+            </button>
           </div>
         </div>
 
         {canManage && bulkDates.size > 0 && (
           <div className={styles.bulkBar}>
             <span className={styles.bulkCount}>Đã chọn {bulkDates.size} ngày</span>
-            <button id="btn-bulk-assign" className={styles.btnBulk} onClick={handleBulkAssign} disabled={saving || !selectedScheduleId}>
-              {saving ? 'Đang gán...' : `Gán ca cho ${bulkDates.size} ngày`}
+            <button
+              id="btn-bulk-assign"
+              className={styles.btnBulk}
+              onClick={handleBulkAssign}
+              disabled={saving || (selectedAssignmentType === 'work' && !selectedScheduleId)}
+            >
+              {saving ? 'Đang gán...' : selectedAssignmentType === 'off'
+                ? `Đánh dấu nghỉ ${bulkDates.size} ngày`
+                : `Gán ca cho ${bulkDates.size} ngày`}
             </button>
             <button className={styles.btnClearBulk} onClick={() => setBulkDates(new Set())}>
               Bỏ chọn
@@ -291,7 +330,11 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
             const today = new Date().toISOString().split('T')[0];
             const isToday = date === today;
             const dayNum = parseInt(date.split('-')[2], 10);
-            const color = assignment ? getShiftColor(assignment.workScheduleId) : undefined;
+            const color = assignment?.isDayOff
+              ? '#64748b'
+              : assignment?.workScheduleId
+                ? getShiftColor(assignment.workScheduleId)
+                : undefined;
 
             return (
               <div
@@ -307,12 +350,20 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
                 }}
               >
                 <span className={styles.dayNum}>{dayNum}</span>
-                {assignment ? (
+                {assignment?.isDayOff ? (
+                  <div
+                    className={`${styles.shiftTag} ${styles.dayOffTag}`}
+                    style={{ background: `${color}18`, border: `1px solid ${color}`, color }}
+                  >
+                    Off
+                    <span className={styles.shiftTime}>Ngày nghỉ</span>
+                  </div>
+                ) : assignment ? (
                   <div
                     className={styles.shiftTag}
                     style={{ background: `${color}22`, border: `1px solid ${color}`, color }}
                   >
-                    {assignment.workSchedule.name}
+                    {assignment.workSchedule?.name || 'Ca làm'}
                     <span className={styles.shiftTime}>
                       {assignment.effectiveStartTime}–{assignment.effectiveEndTime}
                     </span>
@@ -331,7 +382,7 @@ export function EmployeeShiftCalendar({ employeeId, canManage = true }: Props) {
 
       <p className={styles.hint}>
         {canManage
-          ? '💡 Click vào ô để gán / xoá ca. Chuột phải để chọn cả tuần → rồi nhấn "Gán ca".'
+          ? '💡 Click vào ô để gán / xoá ca hoặc đánh dấu ngày nghỉ. Chuột phải để chọn cả tuần rồi áp dụng hàng loạt.'
           : '💡 Chế độ chỉ xem lịch làm việc theo tháng.'}
       </p>
     </div>

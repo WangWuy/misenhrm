@@ -8,7 +8,7 @@ const STATUS_LABELS: Record<number, string> = {
   [AttendanceStatus.EARLY_LEAVE]: "Về sớm",
   [AttendanceStatus.ABSENT]: "Vắng",
   [AttendanceStatus.MISSING_CHECKOUT]: "Thiếu checkout",
-  [AttendanceStatus.DAY_OFF]: "Nghỉ phép",
+  [AttendanceStatus.DAY_OFF]: "Ngày nghỉ",
 };
 
 export class ExportService {
@@ -96,6 +96,8 @@ export class ExportService {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFCE4EC" } };
         } else if (dayData.status === AttendanceStatus.MISSING_CHECKOUT) {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9C4" } };
+        } else if (dayData.status === AttendanceStatus.DAY_OFF) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
         }
       }
     });

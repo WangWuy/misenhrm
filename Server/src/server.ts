@@ -9,6 +9,7 @@ import "./models";
 import { WorkSchedule } from "./models/work-schedule.model";
 import { startSyncAttendanceJob, startCheckoutReminderJob, setSocketInstance } from "./jobs";
 import { AuthService } from "./services/auth.service";
+import { ensureEmployeeShiftAssignmentSchema } from "./bootstrap/employee-shift-schema.bootstrap";
 
 const PORT = process.env.PORT || 3000;
 
@@ -20,6 +21,10 @@ const startServer = async () => {
     // 2. Sync schema (alter in dev — creates/updates tables without dropping)
     await sequelize.sync({ alter: process.env.NODE_ENV !== "production" });
     console.log("[Database] Schema synced");
+
+    // 2b. Normalize EmployeeShiftAssignments schema for older DBs
+    await ensureEmployeeShiftAssignmentSchema();
+    console.log("[Database] EmployeeShiftAssignments schema normalized");
 
     // 3. Seed default work schedule if none exists
     const scheduleCount = await WorkSchedule.count();

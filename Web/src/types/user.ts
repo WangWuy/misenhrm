@@ -4,7 +4,7 @@
 
 export enum UserRole {
     MANAGER = 1,
-    EMPLOYEE = 4,
+    EMPLOYEE = 2,
 }
 
 export enum UserStatus {

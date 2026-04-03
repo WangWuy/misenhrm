@@ -114,6 +114,7 @@
 .btnCreate, .btnSave { @include ds.btn-primary; font-size: ds.$font-size-sm; }
 .btnSecondary { @include ds.btn-secondary; font-size: ds.$font-size-sm; }
 .btnEdit { @include ds.btn-secondary; font-size: ds.$font-size-sm; }
+.btnAssign { @include ds.btn-secondary; font-size: ds.$font-size-sm; }
 .btnCancel { @include ds.btn-ghost; font-size: ds.$font-size-sm; }
 
 .btnDelete {

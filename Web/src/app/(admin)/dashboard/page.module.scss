@@ -32,8 +32,12 @@
   grid-template-columns: repeat(2, 1fr);
   gap: ds.$space-4;
 
+  @include ds.md {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   @include ds.lg {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(6, 1fr);
   }
 }
 
@@ -60,6 +64,8 @@
 .presentCard::after { background: ds.$success; }
 .absentCard::after { background: ds.$error; }
 .lateCard::after { background: ds.$warning; }
+.missingCard::after { background: #8b5cf6; }
+.dayOffCard::after { background: #64748b; }
 
 .statIcon {
   font-size: 28px;
@@ -94,113 +100,7 @@
   border-radius: ds.$radius-full;
 }
 
-// ── Table ──
-.tableWrapper {
-  @include ds.admin-table-wrapper;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.tableHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: ds.$space-4 ds.$space-5;
-  border-bottom: 1px solid ds.$border-default;
-
-  h2 {
-    font-size: ds.$font-size-base;
-    font-weight: ds.$font-weight-semibold;
-    color: ds.$text-primary;
-  }
-}
-
-.badge {
-  @include ds.badge(ds.$neutral-100, ds.$text-secondary);
-}
-
-.tableScroll {
-  flex: 1;
-  overflow: auto;
-}
-
-.table {
-  width: 100%;
-  font-size: ds.$font-size-sm;
-
-  th, td {
-    padding: ds.$space-3 ds.$space-4;
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  thead {
-    position: sticky;
-    top: 0;
-    background: ds.$neutral-50;
-    z-index: 1;
-
-    th {
-      font-weight: ds.$font-weight-medium;
-      color: ds.$text-secondary;
-      font-size: ds.$font-size-xs;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid ds.$border-default;
-    }
-  }
-
-  tbody tr {
-    border-bottom: 1px solid ds.$neutral-100;
-    transition: background ds.$transition-fast;
-
-    &:hover {
-      background: ds.$surface-hover;
-    }
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-}
-
-.empName {
-  font-weight: ds.$font-weight-medium;
-  color: ds.$text-primary;
-}
-
-.empDept {
-  color: ds.$text-secondary;
-}
-
-.time {
-  font-family: 'SF Mono', 'Fira Mono', monospace;
-  font-size: ds.$font-size-xs;
-  color: ds.$text-secondary;
-}
-
-// ── Status badges ──
-.status {
-  @include ds.badge;
-  font-size: 11px;
-}
-
-.present { background: rgba(ds.$success, 0.1); color: ds.$success-text-dark; }
-.late { background: rgba(ds.$warning, 0.1); color: ds.$warning-text-dark; }
-.earlyLeave { background: rgba(ds.$info, 0.1); color: ds.$info; }
-.absent { background: rgba(ds.$error, 0.1); color: ds.$error-text-dark; }
-.missing { background: rgba(ds.$warning, 0.15); color: ds.$warning-text-dark; }
-.dayOff { background: ds.$neutral-100; color: ds.$text-secondary; }
-
-.empty {
-  text-align: center;
-  padding: ds.$space-10 !important;
-  color: ds.$text-tertiary;
-}
-
-// ── Middle row: Donut + Sync ──
+// ── Middle row: Donut + Highlights ──
 .middleRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -285,62 +185,209 @@
   flex-shrink: 0;
 }
 
-// ── Sync card ──
-.syncCard {
+// ── Highlights card ──
+.highlightCard {
   @include ds.card-base;
   padding: ds.$space-5;
   display: flex;
   flex-direction: column;
   gap: ds.$space-3;
+  max-height: 320px;
+  overflow-y: auto;
 }
 
-.syncTitle {
+.highlightTitle {
   font-size: ds.$font-size-sm;
   font-weight: ds.$font-weight-semibold;
   color: ds.$text-primary;
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
 }
 
-.btnSync {
-  @include ds.btn-primary;
-  width: 100%;
+.highlightEmpty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: ds.$space-2;
+  color: ds.$success;
+  font-size: ds.$font-size-sm;
+  padding: ds.$space-6 0;
+
+  span {
+    color: ds.$text-secondary;
+  }
 }
 
-.lastSyncText {
-  font-size: ds.$font-size-xs;
-  color: ds.$text-tertiary;
-  text-align: center;
-}
-
-// ── Late employees ──
-.lateSection {
-  margin-top: ds.$space-2;
-  padding-top: ds.$space-3;
+.highlightSection {
+  padding-top: ds.$space-2;
   border-top: 1px solid ds.$border-default;
+
+  &:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
 }
 
-.lateTitle {
+.highlightSectionHeader {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-1;
   font-size: ds.$font-size-xs;
   font-weight: ds.$font-weight-semibold;
-  color: ds.$warning-text-dark;
+  color: ds.$text-secondary;
   margin-bottom: ds.$space-2;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
-.lateItem {
+.highlightList {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-1;
+}
+
+.highlightItem {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: ds.$space-1 0;
-  font-size: ds.$font-size-xs;
+  padding: ds.$space-1 ds.$space-2;
+  border-radius: ds.$radius-sm;
+  transition: background ds.$transition-fast;
+
+  &:hover {
+    background: ds.$surface-hover;
+  }
 }
 
-.lateName {
+.highlightName {
+  font-size: ds.$font-size-xs;
   color: ds.$text-primary;
   font-weight: ds.$font-weight-medium;
 }
 
-.lateTime {
-  color: ds.$warning-text-dark;
+.highlightTime {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
   font-family: 'SF Mono', 'Fira Mono', monospace;
 }
 
+.lateTime {
+  color: ds.$warning-text-dark;
+}
+
+.highlightBadge {
+  font-size: 11px;
+  padding: 1px ds.$space-2;
+  border-radius: ds.$radius-full;
+  font-weight: ds.$font-weight-medium;
+}
+
+.absentBadge {
+  background: rgba(ds.$error, 0.1);
+  color: ds.$error-text-dark;
+}
+
+// ── Table ──
+.tableWrapper {
+  @include ds.admin-table-wrapper;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tableHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: ds.$space-4 ds.$space-5;
+  border-bottom: 1px solid ds.$border-default;
+
+  h2 {
+    font-size: ds.$font-size-base;
+    font-weight: ds.$font-weight-semibold;
+    color: ds.$text-primary;
+  }
+}
+
+.badge {
+  @include ds.badge(ds.$neutral-100, ds.$text-secondary);
+}
+
+.tableScroll {
+  flex: 1;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  font-size: ds.$font-size-sm;
+
+  th, td {
+    padding: ds.$space-3 ds.$space-4;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    background: ds.$neutral-50;
+    z-index: 1;
+
+    th {
+      font-weight: ds.$font-weight-medium;
+      color: ds.$text-secondary;
+      font-size: ds.$font-size-xs;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid ds.$border-default;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid ds.$neutral-100;
+    transition: background ds.$transition-fast;
+
+    &:hover {
+      background: ds.$surface-hover;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
+.empName {
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-primary;
+}
+
+.time {
+  font-family: 'SF Mono', 'Fira Mono', monospace;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+}
+
+// ── Status badges ──
+.status {
+  @include ds.badge;
+  font-size: 11px;
+}
+
+.present { background: rgba(ds.$success, 0.1); color: ds.$success-text-dark; }
+.late { background: rgba(ds.$warning, 0.1); color: ds.$warning-text-dark; }
+.earlyLeave { background: rgba(ds.$info, 0.1); color: ds.$info; }
+.absent { background: rgba(ds.$error, 0.1); color: ds.$error-text-dark; }
+.missing { background: rgba(#8b5cf6, 0.1); color: #6d28d9; }
+.dayOff { background: ds.$neutral-100; color: ds.$text-secondary; }
+
+.empty {
+  text-align: center;
+  padding: ds.$space-10 !important;
+  color: ds.$text-tertiary;
+}

@@ -2,23 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import TopBar from '@/components/layout/TopBar';
+import { ScheduleAssignModal, type ScheduleAssignWorkSchedule } from '@/components/settings/ScheduleAssignModal';
 import { workScheduleApi } from '@/services/attendance.service';
 import styles from './page.module.scss';
 
-interface WorkSchedule {
-  id: number;
-  name: string;
-  startTime: string;
-  endTime: string;
-  lunchStart: string | null;
-  lunchEnd: string | null;
-  lunchPaid: boolean;
-  graceMinutes: number;
-  checkoutGraceMinutes: number;
-  missingCheckoutReminderEnabled: boolean;
-  missingCheckoutReminderTime: string | null;
-  isDefault: boolean;
-}
+type WorkSchedule = ScheduleAssignWorkSchedule;
 
 const EMPTY_SCHEDULE: Omit<WorkSchedule, 'id' | 'isDefault'> = {
   name: '',
@@ -44,6 +32,7 @@ export default function SettingsPage() {
   const [creating, setCreating] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [assigningSchedule, setAssigningSchedule] = useState<WorkSchedule | null>(null);
 
   const fetchSchedules = async () => {
     setLoading(true);
@@ -262,6 +251,7 @@ export default function SettingsPage() {
                     ) : (
                       <>
                         <button id={`btn-edit-${s.id}`} className={styles.btnEdit} onClick={() => startEdit(s)}>✏️ Sửa</button>
+                        <button id={`btn-assign-${s.id}`} className={styles.btnAssign} onClick={() => setAssigningSchedule(s)}>📅 Gán ca</button>
                         {!s.isDefault && (
                           <button id={`btn-delete-${s.id}`} className={styles.btnDelete} onClick={() => handleDelete(s.id)}>🗑</button>
                         )}
@@ -279,6 +269,16 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
+
+      <ScheduleAssignModal
+        isOpen={!!assigningSchedule}
+        schedule={assigningSchedule}
+        onClose={() => setAssigningSchedule(null)}
+        onAssigned={(message) => {
+          setAssigningSchedule(null);
+          showSuccess(message);
+        }}
+      />
     </>
   );
 }

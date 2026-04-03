@@ -1,3 +1,4 @@
+@use 'sass:color';
 @use '@/styles/design-system' as ds;
 
 .overlay {
@@ -175,7 +176,7 @@
     .confirmButton {
         background: ds.$info;
         &:hover {
-            background: darken(#3b82f6, 10%);
+            background: color.adjust(#3b82f6, $lightness: -10%);
             transform: translateY(-1px);
             box-shadow: 0 8px 16px -4px rgba(ds.$info, 0.35);
         }

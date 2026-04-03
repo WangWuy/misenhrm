@@ -4,6 +4,8 @@ import { UserRole } from '../constants/permissions.constant';
 const isSupportedRole = (role: number) =>
     role === UserRole.MANAGER || role === UserRole.EMPLOYEE;
 
+const PHONE_REGEX = /^[0-9+\-\s()]{9,15}$/;
+
 /** Login */
 export const loginSchema = z.object({
     identifier: z.string().min(1, 'Tài khoản là bắt buộc'),
@@ -50,9 +52,20 @@ export const updateUserSchema = z.object({
 
 /** Update own profile */
 export const updateProfileSchema = z.object({
-    fullName: z.string().min(1).max(255).optional(),
-    phone: z.string().regex(/^[0-9+\-\s()]{9,15}$/, 'Số điện thoại không hợp lệ').optional(),
-    email: z.string().email('Email không hợp lệ').optional(),
+    fullName: z.string().trim().min(1, 'Họ tên là bắt buộc').max(255, 'Họ tên không được quá 255 ký tự').optional(),
+    phone: z
+        .union([z.string(), z.null(), z.undefined()])
+        .transform((value) => {
+            if (value === undefined) return undefined;
+            if (value === null) return null;
+            const trimmed = value.trim();
+            return trimmed.length ? trimmed : null;
+        })
+        .refine(
+            (value) => value === undefined || value === null || PHONE_REGEX.test(value),
+            'Số điện thoại không hợp lệ'
+        ),
+    email: z.string().trim().toLowerCase().email('Email không hợp lệ').optional(),
 });
 
 /** Change password */

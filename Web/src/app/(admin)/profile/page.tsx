@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import api from '@/lib/api';
+import { useAuth } from '@/providers/AuthProvider';
 import styles from './page.module.scss';
 
 interface UserProfile {
@@ -33,12 +34,14 @@ function formatApiError(error: unknown): string {
 }
 
 export default function ProfilePage() {
+  const { refreshUser } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Profile form
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -56,17 +59,31 @@ export default function ProfilePage() {
         setProfile(user);
         setFullName(user.fullName || '');
         setPhone(user.phone || '');
+        setEmail(user.email || '');
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
   const handleProfileSave = async () => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail) {
+      setProfileMsg({ type: 'error', text: 'Email là bắt buộc' });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setProfileMsg({ type: 'error', text: 'Email không hợp lệ' });
+      return;
+    }
+
     setSaving(true);
     setProfileMsg(null);
     try {
-      const res = await api.put('/auth/profile', { fullName, phone });
+      const res = await api.put('/auth/profile', { fullName, phone, email: trimmedEmail });
       setProfile(res.data.data);
+      setEmail(res.data.data?.email || trimmedEmail);
+      await refreshUser();
       setProfileMsg({ type: 'success', text: '✅ Cập nhật thông tin thành công' });
     } catch (error: unknown) {
       setProfileMsg({ type: 'error', text: formatApiError(error) });
@@ -150,9 +167,10 @@ export default function ProfilePage() {
               <label className={styles.label}>Email</label>
               <input
                 type="email"
-                className={`${styles.input} ${styles.readOnly}`}
-                value={profile?.email || ''}
-                readOnly
+                className={styles.input}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="email@company.com"
               />
             </div>
           </div>

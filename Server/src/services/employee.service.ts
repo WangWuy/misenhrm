@@ -1,7 +1,6 @@
 import { Op } from "sequelize";
 import { User, UserStatus } from "../models/user.model";
 import { UserRole } from "../constants/permissions.constant";
-import { AttendanceAccessService } from "./attendance-access.service";
 
 interface EmployeeListOptions {
   page?: number;
@@ -125,34 +124,4 @@ export class EmployeeService {
     });
   }
 
-  static async getAttendanceViewers(id: number) {
-    const user = await User.findByPk(id);
-    if (!user || user.isDelete) throw new Error("Nhân viên không tồn tại");
-    return AttendanceAccessService.getEmployeeViewers(id);
-  }
-
-  static async updateAttendanceViewers(id: number, viewerUserIds: number[]) {
-    const user = await User.findByPk(id);
-    if (!user || user.isDelete) throw new Error("Nhân viên không tồn tại");
-
-    const uniqueViewerIds = [...new Set(viewerUserIds)].filter((viewerUserId) => viewerUserId !== id);
-    if (!uniqueViewerIds.length) {
-      return AttendanceAccessService.replaceEmployeeViewers(id, []);
-    }
-
-    const viewers = await User.findAll({
-      where: {
-        id: { [Op.in]: uniqueViewerIds },
-        isDelete: false,
-        status: UserStatus.ACTIVE,
-      },
-      attributes: ["id"],
-    });
-
-    if (viewers.length !== uniqueViewerIds.length) {
-      throw new Error("Danh sách người được xem/sửa công không hợp lệ");
-    }
-
-    return AttendanceAccessService.replaceEmployeeViewers(id, uniqueViewerIds);
-  }
 }
