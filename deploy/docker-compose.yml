@@ -71,6 +71,9 @@ services:
     build:
       context: ../Web
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${API_URL}
+        NEXT_PUBLIC_SOCKET_URL: ${SOCKET_URL}
     container_name: misenhr-web
     restart: always
     environment:
