@@ -59,6 +59,10 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN}
       ALLOWED_ORIGINS: ${CORS_ORIGIN}
+      # YunAtt Cloud (Attendance Device Bridge)
+      YUNATT_BASE_URL: ${YUNATT_BASE_URL:-https://global.yunatt.com}
+      YUNATT_EMAIL: ${YUNATT_EMAIL}
+      YUNATT_PASSWORD: ${YUNATT_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy

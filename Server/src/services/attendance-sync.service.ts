@@ -105,6 +105,11 @@ export class AttendanceSyncService {
     const results = [];
 
     for (const device of devices) {
+      // Skip cloud-synced devices — they don't support direct TCP connection
+      if (device.ipAddress === "0.0.0.0" || device.model === "Cloud Sync") {
+        continue;
+      }
+
       try {
         const synced = await this.syncDevice(device.id);
         results.push({ deviceId: device.id, name: device.name, synced });
