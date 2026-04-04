@@ -11,7 +11,7 @@ set -euo pipefail
 PROJECT_DIR="$HOME/MisenHR"
 COMPOSE_DIR="$PROJECT_DIR/deploy"
 COMPOSE_CMD="docker compose -f $COMPOSE_DIR/docker-compose.yml"
-HEALTH_TIMEOUT=120  # seconds to wait for health check
+HEALTH_TIMEOUT=180  # seconds to wait for health check
 HEALTH_INTERVAL=3   # seconds between health checks
 
 # ── Colors ──────────────────────────────────

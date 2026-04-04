@@ -65,11 +65,11 @@ services:
       YUNATT_EMAIL: ${YUNATT_EMAIL}
       YUNATT_PASSWORD: ${YUNATT_PASSWORD}
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
-      interval: 15s
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
       timeout: 10s
       start_period: 30s
-      retries: 3
+      retries: 5
     depends_on:
       postgres:
         condition: service_healthy
@@ -93,11 +93,11 @@ services:
       NEXT_PUBLIC_API_URL: ${API_URL}
       NEXT_PUBLIC_SOCKET_URL: ${SOCKET_URL}
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5300"]
-      interval: 15s
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5300"]
+      interval: 10s
       timeout: 10s
-      start_period: 30s
-      retries: 3
+      start_period: 40s
+      retries: 5
     depends_on:
       - api
     networks:
