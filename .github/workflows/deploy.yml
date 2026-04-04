@@ -62,9 +62,14 @@ jobs:
           echo "target=$TARGET" >> $GITHUB_OUTPUT
           echo "🎯 Deploy target: $TARGET"
 
+      - name: ⬇️ Pull latest code
+        run: |
+          cd ~/MisenHR && git fetch origin main && git reset --hard origin/main
+          echo "✅ Code updated to $(git rev-parse --short HEAD)"
+
       - name: 🚀 Run deploy script
         run: |
-          bash ~/MisenHR/deploy/deploy-vps.sh ${{ steps.target.outputs.flags }}
+          bash ~/MisenHR/deploy/deploy-vps.sh --skip-pull ${{ steps.target.outputs.flags }}
 
       - name: 📊 Post-deploy status
         if: always()
