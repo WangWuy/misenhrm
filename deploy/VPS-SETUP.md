@@ -112,19 +112,91 @@ docker compose up -d --build
 
 **Note:** Quick tunnel URL changes every time you restart cloudflared. Need to rebuild web after URL change because Next.js bakes `NEXT_PUBLIC_*` env vars at build time.
 
-## Update Code
+## Auto Deploy (CI/CD)
+
+### GitHub Actions (Tự động khi push to main)
+
+Khi push code lên `main` branch (thay đổi `Server/` hoặc `Web/`), GitHub Actions tự động deploy.
+
+**Yêu cầu:** Self-hosted GitHub Actions Runner trên VPS (vì VPS trong LAN).
+
+#### Setup Runner (1 lần duy nhất)
 
 ```bash
-cd ~/MisenHR
-git pull
-cd deploy
-docker compose up -d --build
+# 1. Tạo thư mục runner
+mkdir ~/actions-runner && cd ~/actions-runner
+
+# 2. Download runner (check latest version: https://github.com/actions/runner/releases)
+curl -o actions-runner-linux-x64.tar.gz -L https://github.com/actions/runner/releases/latest/download/actions-runner-linux-x64-2.321.0.tar.gz
+tar xzf ./actions-runner-linux-x64.tar.gz
+
+# 3. Configure (lấy token từ: GitHub repo → Settings → Actions → Runners → New self-hosted runner)
+./config.sh --url https://github.com/WangWuy/misenhrm --token <RUNNER_TOKEN>
+
+# 4. Install as service (auto-start on boot)
+sudo ./svc.sh install
+sudo ./svc.sh start
+
+# 5. Verify
+sudo ./svc.sh status
 ```
 
-## Default Login
+Runner sẽ hiển thị "Online" tại: GitHub repo → Settings → Actions → Runners.
 
-- **Email:** admin@misenhr.com
-- **Password:** Admin@123
+### Quick Deploy từ Mac (1 lệnh)
+
+```bash
+# Deploy all (auto commit + push + build + restart)
+cd ~/MyProject/MisenHR
+./deploy/deploy.sh
+
+# Deploy với custom commit message
+./deploy/deploy.sh -m "fix attendance sync"
+
+# Deploy chỉ API (không rebuild web)
+./deploy/deploy.sh --api-only
+
+# Deploy chỉ Web
+./deploy/deploy.sh --web-only
+
+# Deploy từ code đã push (không commit/push lại)
+./deploy/deploy.sh --skip-push
+```
+
+**Yêu cầu:** Phải cùng mạng LAN với VPS (hoặc VPN).
+
+### Manual Deploy trên VPS (fallback)
+
+```bash
+cd ~/MisenHR/deploy
+bash deploy-vps.sh              # Pull + build + zero-downtime restart
+bash deploy-vps.sh --api-only   # Chỉ deploy API
+bash deploy-vps.sh --web-only   # Chỉ deploy Web
+bash deploy-vps.sh --skip-pull  # Không git pull (đã pull rồi)
+```
+
+### Emergency Rollback
+
+```bash
+cd ~/MisenHR/deploy
+bash rollback.sh          # Rollback cả API + Web
+bash rollback.sh --api    # Rollback chỉ API
+bash rollback.sh --web    # Rollback chỉ Web
+```
+
+Rollback sử dụng Docker image tag `:rollback` (được save tự động mỗi lần deploy). Nếu không có image rollback, sẽ dùng `git checkout HEAD~1` + rebuild.
+
+## Zero-Downtime Deploy Flow
+
+```
+1. git pull (code mới)
+2. docker compose build api web (build images, KHÔNG restart)
+3. docker compose up -d --no-deps api (restart API only)
+4. Wait health check: /api/health → 200 ✅
+5. docker compose up -d --no-deps web (restart Web only)
+6. Wait health check: http://localhost:5300 → 200 ✅
+7. Nginx vẫn chạy suốt → ✅ ZERO DOWNTIME
+```
 
 ## Useful Commands
 
@@ -135,16 +207,23 @@ docker logs misenhr-web --tail 50
 docker logs misenhr-nginx --tail 50
 
 # Restart specific service
-docker compose up -d --force-recreate api
+docker compose -f ~/MisenHR/deploy/docker-compose.yml up -d --force-recreate api
+
+# Check health status
+docker inspect --format='{{.State.Health.Status}}' misenhr-api
+docker inspect --format='{{.State.Health.Status}}' misenhr-web
 
 # Stop all
-docker compose down
+cd ~/MisenHR/deploy && docker compose down
 
 # Stop all + remove volumes (WARNING: deletes DB data)
-docker compose down -v
+cd ~/MisenHR/deploy && docker compose down -v
 
 # Kill cloudflared tunnel
 pkill cloudflared
+
+# Check GitHub Runner status
+sudo ~/actions-runner/svc.sh status
 ```
 
 ## Architecture

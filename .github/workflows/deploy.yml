@@ -1,0 +1,91 @@
+# ============================================
+# MisenHR — Auto Deploy on Push to Main
+# ============================================
+# Triggers when Server/ or Web/ code changes are pushed to main.
+# Requires a self-hosted GitHub Actions runner installed on the VPS.
+# See deploy/VPS-SETUP.md for runner installation instructions.
+
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Server/**'
+      - 'Web/**'
+      - 'deploy/docker-compose.yml'
+      - 'deploy/nginx/**'
+
+  # Allow manual trigger from GitHub UI
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'What to deploy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - api-only
+          - web-only
+
+# Prevent concurrent deployments
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: self-hosted
+    timeout-minutes: 15
+
+    steps:
+      - name: 🔍 Determine deploy target
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET="${{ github.event.inputs.deploy_target }}"
+          else
+            # Auto-detect based on changed files
+            TARGET="all"
+          fi
+
+          FLAGS=""
+          case $TARGET in
+            api-only) FLAGS="--api-only" ;;
+            web-only) FLAGS="--web-only" ;;
+            all)      FLAGS="" ;;
+          esac
+
+          echo "flags=$FLAGS" >> $GITHUB_OUTPUT
+          echo "target=$TARGET" >> $GITHUB_OUTPUT
+          echo "🎯 Deploy target: $TARGET"
+
+      - name: 🚀 Run deploy script
+        run: |
+          bash ~/MisenHR/deploy/deploy-vps.sh ${{ steps.target.outputs.flags }}
+
+      - name: 📊 Post-deploy status
+        if: always()
+        run: |
+          echo "## Deploy Status" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
+
+          for svc in api web postgres redis nginx; do
+            STATUS=$(docker inspect --format='{{.State.Status}}' "misenhr-$svc" 2>/dev/null || echo "not found")
+            HEALTH=$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}N/A{{end}}' "misenhr-$svc" 2>/dev/null || echo "N/A")
+            if [ "$STATUS" = "running" ]; then
+              echo "| $svc | ✅ $STATUS ($HEALTH) |" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "| $svc | ❌ $STATUS |" >> $GITHUB_STEP_SUMMARY
+            fi
+          done
+
+      - name: 🔔 Notify on failure
+        if: failure()
+        run: |
+          echo "::error::Deploy failed! Check logs above. Run rollback if needed:"
+          echo "::error::  ssh wuy@192.168.1.145 'bash ~/MisenHR/deploy/rollback.sh'"
