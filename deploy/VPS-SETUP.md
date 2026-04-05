@@ -68,11 +68,10 @@ JWT_REFRESH_SECRET=<random-string>
 
 # URLs
 # LAN: http://192.168.1.145
-# Tunnel: https://xxx.trycloudflare.com
-# Production: https://misenhr.zoiviet.com
-API_URL=<your-url>
-SOCKET_URL=<your-url>
-CORS_ORIGIN=<your-url>
+# Production: https://misenhr.io.vn
+API_URL=https://misenhr.io.vn
+SOCKET_URL=https://misenhr.io.vn
+CORS_ORIGIN=https://misenhr.io.vn
 ```
 
 ### 2. Build & Run
@@ -90,27 +89,58 @@ docker logs misenhr-api --tail 20      # API logs OK
 curl -I http://localhost                # Nginx responding
 ```
 
-## Cloudflare Quick Tunnel (Temporary, No Domain Required)
+## Cloudflare Named Tunnel (Production)
 
-```bash
-# Run in background
-nohup cloudflared tunnel --url http://localhost:80 > /tmp/cloudflared.log 2>&1 &
+**Domain:** `misenhr.io.vn` (DNS on Cloudflare)
+**Tunnel ID:** `8eb760a4-b6b2-4902-be01-b8fb26287b94`
 
-# Get tunnel URL
-cat /tmp/cloudflared.log
-# Look for: https://xxx-xxx.trycloudflare.com
+Tunnel chạy như systemd service, auto-start khi VPS khởi động.
+
+### Config
+
+File: `/etc/cloudflared/config.yml`
+
+```yaml
+tunnel: 8eb760a4-b6b2-4902-be01-b8fb26287b94
+credentials-file: /etc/cloudflared/8eb760a4-b6b2-4902-be01-b8fb26287b94.json
+
+ingress:
+  - hostname: misenhr.io.vn
+    service: http://localhost:80
+  - hostname: www.misenhr.io.vn
+    service: http://localhost:80
+  - hostname: app.misenhr.io.vn
+    service: http://localhost:80
+  - service: http_status:404
 ```
 
-After getting tunnel URL, update `.env` with the tunnel URL and rebuild:
+### Quản lý Tunnel
 
 ```bash
-cd ~/MisenHR/deploy
-nano .env
-# Update API_URL, SOCKET_URL, CORS_ORIGIN to tunnel URL
-docker compose up -d --build
+# Status
+sudo systemctl status cloudflared
+
+# Restart
+sudo systemctl restart cloudflared
+
+# Logs
+sudo journalctl -u cloudflared -f
+
+# Tunnel info
+cloudflared tunnel info misenhr
 ```
 
-**Note:** Quick tunnel URL changes every time you restart cloudflared. Need to rebuild web after URL change because Next.js bakes `NEXT_PUBLIC_*` env vars at build time.
+### Thêm subdomain mới
+
+```bash
+# 1. Thêm DNS route
+cloudflared tunnel route dns misenhr <subdomain>.misenhr.io.vn
+
+# 2. Thêm hostname vào /etc/cloudflared/config.yml
+# 3. Restart: sudo systemctl restart cloudflared
+```
+
+**Note:** `NEXT_PUBLIC_*` env vars are baked at build time → must rebuild web container when URLs change.
 
 ## Auto Deploy (CI/CD)
 
@@ -229,10 +259,12 @@ sudo ~/actions-runner/svc.sh status
 ## Architecture
 
 ```
-Internet → Cloudflare Tunnel → Nginx (:80)
-                                  ├─ /api/*      → API (:3000)
-                                  ├─ /socket.io/* → API (:3000)
-                                  └─ /*          → Web (:5300)
+Internet → misenhr.io.vn (Cloudflare DNS)
+         → Cloudflare Tunnel (Named: misenhr)
+         → Nginx (:80)
+              ├─ /api/*      → API (:3000)
+              ├─ /socket.io/* → API (:3000)
+              └─ /*          → Web (:5300)
 
 Services:
   - misenhr-nginx    (reverse proxy)
@@ -240,6 +272,7 @@ Services:
   - misenhr-api      (Express backend)
   - misenhr-postgres (PostgreSQL 16)
   - misenhr-redis    (Redis 7)
+  - cloudflared      (systemd service, auto-start)
 ```
 
 ## Attendance Device (Máy chấm công)

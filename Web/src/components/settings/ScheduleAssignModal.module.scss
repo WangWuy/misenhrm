@@ -187,9 +187,44 @@
   color: ds.$text-primary;
 }
 
+.sectionActions {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+}
+
 .sectionMeta {
   font-size: ds.$font-size-sm;
   color: ds.$text-secondary;
+}
+
+.btnLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  color: ds.$brand-600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    color: ds.$brand-700;
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    color: ds.$text-tertiary;
+    cursor: not-allowed;
+  }
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: ds.$brand-500;
+  pointer-events: none;
 }
 
 .employeeList {

@@ -24,13 +24,13 @@ export class ExportService {
     workbook.created = new Date();
 
     const sheet = workbook.addWorksheet("Bảng công", {
-      views: [{ state: "frozen", xSplit: 3, ySplit: 2 }],
+      views: [{ state: "frozen", xSplit: 2, ySplit: 2 }],
     });
 
     // ── Header row 1 (title)
     const titleRow = sheet.addRow([`BẢNG CÔNG THÁNG ${month}`]);
     titleRow.font = { size: 14, bold: true };
-    sheet.mergeCells(1, 1, 1, 3 + daysInMonth + 3);
+    sheet.mergeCells(1, 1, 1, 2 + daysInMonth + 3);
 
     // ── Header row 2 (column labels)
     const headers = ["STT", "Họ tên"];
@@ -88,7 +88,7 @@ export class ExportService {
 
       // Color-code status cells
       for (let d = 0; d < daysInMonth; d++) {
-        const cell = dataRow.getCell(4 + d);
+        const cell = dataRow.getCell(3 + d);
         const dayData = entry.days[d];
         if (dayData.status === AttendanceStatus.LATE) {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
@@ -105,13 +105,12 @@ export class ExportService {
     // ── Column widths
     sheet.getColumn(1).width = 5;
     sheet.getColumn(2).width = 22;
-    sheet.getColumn(3).width = 15;
     for (let d = 1; d <= daysInMonth; d++) {
-      sheet.getColumn(3 + d).width = 6;
+      sheet.getColumn(2 + d).width = 6;
     }
-    sheet.getColumn(3 + daysInMonth + 1).width = 10;
-    sheet.getColumn(3 + daysInMonth + 2).width = 10;
-    sheet.getColumn(3 + daysInMonth + 3).width = 15;
+    sheet.getColumn(2 + daysInMonth + 1).width = 10;
+    sheet.getColumn(2 + daysInMonth + 2).width = 10;
+    sheet.getColumn(2 + daysInMonth + 3).width = 15;
 
     const buffer = await workbook.xlsx.writeBuffer();
     return buffer as any as Buffer;

@@ -86,19 +86,13 @@ export function ScheduleAssignModal({
   const [employeesLoading, setEmployeesLoading] = useState(false);
   const [employeesError, setEmployeesError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<Set<number>>(new Set());
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthValue());
-  const [assignedDayCount, setAssignedDayCount] = useState(0);
-  const [snapshotLoading, setSnapshotLoading] = useState(false);
-  const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
 
   const monthMeta = useMemo(() => buildMonthMeta(selectedMonth), [selectedMonth]);
-  const selectedEmployee = useMemo(
-    () => employees.find((employee) => employee.id === selectedEmployeeId) || null,
-    [employees, selectedEmployeeId]
-  );
   const filteredEmployees = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     if (!keyword) return employees;
@@ -117,11 +111,10 @@ export function ScheduleAssignModal({
     setEmployeesError(null);
     setEmployeesLoading(true);
     setSearch('');
-    setSelectedEmployeeId(null);
+    setSelectedEmployeeIds(new Set());
     setSelectedMonth(getCurrentMonthValue());
-    setAssignedDayCount(0);
-    setSnapshotError(null);
     setSaveError(null);
+    setSaveProgress(null);
 
     let ignore = false;
 
@@ -162,62 +155,70 @@ export function ScheduleAssignModal({
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
 
-  useEffect(() => {
-    if (!isOpen || !schedule || !selectedEmployeeId || !monthMeta) {
-      setAssignedDayCount(0);
-      setSnapshotError(null);
-      setSnapshotLoading(false);
-      return;
-    }
-
-    let ignore = false;
-
-    setSnapshotLoading(true);
-    setSnapshotError(null);
-
-    shiftAssignmentApi
-      .getAssignments(selectedEmployeeId, monthMeta.startDate, monthMeta.endDate)
-      .then((response) => {
-        if (ignore) return;
-        setAssignedDayCount((response.data.data || []).length);
-      })
-      .catch((error: unknown) => {
-        if (ignore) return;
-        setSnapshotError(formatApiError(error));
-      })
-      .finally(() => {
-        if (ignore) return;
-        setSnapshotLoading(false);
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [isOpen, monthMeta, schedule, selectedEmployeeId]);
-
   if (!isOpen || !schedule) {
     return null;
   }
 
+  const toggleEmployee = (id: number) => {
+    setSelectedEmployeeIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+    setSaveError(null);
+  };
+
+  const toggleAll = () => {
+    if (selectedEmployeeIds.size === filteredEmployees.length) {
+      setSelectedEmployeeIds(new Set());
+    } else {
+      setSelectedEmployeeIds(new Set(filteredEmployees.map((e) => e.id)));
+    }
+    setSaveError(null);
+  };
+
   const handleSave = async () => {
-    if (!selectedEmployee || !monthMeta) return;
+    if (selectedEmployeeIds.size === 0 || !monthMeta) return;
 
     setSaving(true);
     setSaveError(null);
 
-    try {
-      await shiftAssignmentApi.batch(selectedEmployee.id, {
-        mode: 'apply',
-        dates: monthMeta.dates,
-        workScheduleId: schedule.id,
-      });
+    const ids = Array.from(selectedEmployeeIds);
+    const total = ids.length;
+    const errors: string[] = [];
+    let done = 0;
+    setSaveProgress({ done: 0, total });
 
-      onAssigned(`Đã gán ca "${schedule.name}" cho ${selectedEmployee.fullName} trong ${monthMeta.label}.`);
+    for (const employeeId of ids) {
+      try {
+        await shiftAssignmentApi.batch(employeeId, {
+          mode: 'apply',
+          dates: monthMeta.dates,
+          workScheduleId: schedule.id,
+        });
+      } catch (error: unknown) {
+        const emp = employees.find((e) => e.id === employeeId);
+        errors.push(`${emp?.fullName || employeeId}: ${formatApiError(error)}`);
+      }
+      done++;
+      setSaveProgress({ done, total });
+    }
+
+    setSaving(false);
+    setSaveProgress(null);
+
+    if (errors.length === total) {
+      setSaveError(`Gán thất bại cho tất cả ${total} nhân viên.\n${errors.join('\n')}`);
+    } else if (errors.length > 0) {
+      onAssigned(`Đã gán ca "${schedule.name}" cho ${total - errors.length}/${total} nhân viên trong ${monthMeta.label}. Lỗi: ${errors.join('; ')}`);
       onClose();
-    } catch (error: unknown) {
-      setSaveError(formatApiError(error));
-    } finally {
-      setSaving(false);
+    } else {
+      onAssigned(`Đã gán ca "${schedule.name}" cho ${total} nhân viên trong ${monthMeta.label}.`);
+      onClose();
     }
   };
 
@@ -232,7 +233,7 @@ export function ScheduleAssignModal({
         <div className={styles.header}>
           <div className={styles.headerInfo}>
             <h2 className={styles.title}>Gán ca nhanh theo tháng</h2>
-            <p className={styles.subtitle}>Chọn một nhân viên và một tháng để áp toàn bộ ngày trong tháng.</p>
+            <p className={styles.subtitle}>Chọn nhân viên và tháng để áp toàn bộ ngày trong tháng.</p>
           </div>
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Đóng">
             <X />
@@ -293,9 +294,16 @@ export function ScheduleAssignModal({
             <div className={styles.sectionHeader}>
               <div>
                 <p className={styles.sectionEyebrow}>Nhân viên</p>
-                <h3 className={styles.sectionTitle}>Chọn 1 nhân viên active</h3>
+                <h3 className={styles.sectionTitle}>Chọn nhân viên</h3>
               </div>
-              <span className={styles.sectionMeta}>{filteredEmployees.length} người</span>
+              <div className={styles.sectionActions}>
+                <button type="button" className={styles.btnLink} onClick={toggleAll} disabled={filteredEmployees.length === 0}>
+                  {selectedEmployeeIds.size === filteredEmployees.length && filteredEmployees.length > 0 ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                </button>
+                <span className={styles.sectionMeta}>
+                  {selectedEmployeeIds.size > 0 ? `${selectedEmployeeIds.size} đã chọn / ` : ''}{filteredEmployees.length} người
+                </span>
+              </div>
             </div>
 
             {employeesLoading ? (
@@ -308,18 +316,22 @@ export function ScheduleAssignModal({
             ) : (
               <div className={styles.employeeList}>
                 {filteredEmployees.map((employee) => {
-                  const isSelected = employee.id === selectedEmployeeId;
+                  const isSelected = selectedEmployeeIds.has(employee.id);
                   return (
                     <button
                       key={employee.id}
                       id={`assign-employee-${employee.id}`}
                       type="button"
                       className={`${styles.employeeOption} ${isSelected ? styles.employeeOptionActive : ''}`}
-                      onClick={() => {
-                        setSelectedEmployeeId(employee.id);
-                        setSaveError(null);
-                      }}
+                      onClick={() => toggleEmployee(employee.id)}
                     >
+                      <input
+                        type="checkbox"
+                        className={styles.checkbox}
+                        checked={isSelected}
+                        readOnly
+                        tabIndex={-1}
+                      />
                       <div className={styles.employeeMain}>
                         <strong>{employee.fullName}</strong>
                         <span>{employee.email}</span>
@@ -343,22 +355,15 @@ export function ScheduleAssignModal({
               </div>
             </div>
 
-            {!selectedEmployee ? (
-              <div className={styles.infoBox}>Chọn nhân viên để xem số ngày đang được gán riêng trong tháng.</div>
-            ) : snapshotLoading ? (
-              <div className={styles.loadingState}>
-                <div className={styles.spinner} />
-                <span>Đang kiểm tra lịch đã gán...</span>
-              </div>
-            ) : snapshotError ? (
-              <div className={styles.errorBox}>{snapshotError}</div>
+            {selectedEmployeeIds.size === 0 ? (
+              <div className={styles.infoBox}>Chọn nhân viên để áp dụng ca cho cả tháng.</div>
             ) : (
               <div className={styles.warningBox}>
                 <p>
-                  {monthMeta?.label} hiện có <strong>{assignedDayCount}</strong> ngày đã gán riêng cho <strong>{selectedEmployee.fullName}</strong>.
+                  Gán ca <strong>{schedule.name}</strong> cho <strong>{selectedEmployeeIds.size}</strong> nhân viên trong <strong>{monthMeta?.label}</strong>.
                 </p>
                 <p>
-                  Khi lưu, hệ thống sẽ ghi đè toàn bộ <strong>{monthMeta?.totalDays || 0}</strong> ngày trong tháng sang ca <strong>{schedule.name}</strong>.
+                  Hệ thống sẽ ghi đè toàn bộ <strong>{monthMeta?.totalDays || 0}</strong> ngày trong tháng cho mỗi nhân viên đã chọn.
                 </p>
               </div>
             )}
@@ -374,9 +379,13 @@ export function ScheduleAssignModal({
             type="button"
             className={styles.btnPrimary}
             onClick={handleSave}
-            disabled={saving || !selectedEmployeeId || !monthMeta}
+            disabled={saving || selectedEmployeeIds.size === 0 || !monthMeta}
           >
-            {saving ? 'Đang gán...' : 'Gán ca cho cả tháng'}
+            {saving && saveProgress
+              ? `Đang gán... (${saveProgress.done}/${saveProgress.total})`
+              : selectedEmployeeIds.size > 1
+                ? `Gán ca cho ${selectedEmployeeIds.size} nhân viên`
+                : 'Gán ca cho cả tháng'}
           </button>
         </div>
       </div>

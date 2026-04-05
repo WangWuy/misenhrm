@@ -59,7 +59,7 @@ export default function EmployeesPage() {
     <>
       <TopBar
         title="Nhân viên"
-        subtitle={`${employees.length} người`}
+        subtitle={`${employees.filter((e) => e.status === 1).length} hoạt động / ${employees.length} tổng`}
         actions={
           <button className={styles.btnCreate} onClick={() => { setEditingId(null); setShowForm(true); }}>
             ➕ Thêm nhân viên
@@ -128,7 +128,7 @@ export default function EmployeesPage() {
                   })}
                   {employees.length === 0 && (
                     <tr>
-                      <td colSpan={7} className={styles.empty}>Không tìm thấy nhân viên nào</td>
+                      <td colSpan={7} className={styles.empty}>{search ? 'Không có kết quả' : 'Không tìm thấy nhân viên nào'}</td>
                     </tr>
                   )}
                 </tbody>

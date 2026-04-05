@@ -13,7 +13,7 @@ interface TopBarProps {
 }
 
 export default function TopBar({ title, subtitle, actions }: TopBarProps) {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -32,6 +32,20 @@ export default function TopBar({ title, subtitle, actions }: TopBarProps) {
         </div>
         <div className={styles.right}>
           {actions && <div className={styles.actions}>{actions}</div>}
+          {user && (
+            <div className={styles.userInfo}>
+              <div className={styles.avatar}>
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.fullName || ''} className={styles.avatarImg} />
+                ) : (
+                  <span className={styles.avatarFallback}>
+                    {(user.fullName || user.email || '?').charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <span className={styles.userName}>{user.fullName || user.email}</span>
+            </div>
+          )}
           <button
             type="button"
             className={styles.logoutButton}

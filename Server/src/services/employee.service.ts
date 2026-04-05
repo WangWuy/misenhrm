@@ -1,6 +1,7 @@
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import { User, UserStatus } from "../models/user.model";
 import { UserRole } from "../constants/permissions.constant";
+import { removeVietnameseDiacritics } from "../utils/string.helper";
 
 interface EmployeeListOptions {
   page?: number;
@@ -18,8 +19,18 @@ export class EmployeeService {
     const where: any = { isDelete: false };
     if (status) where.status = status;
     if (search) {
+      const normalizedSearch = removeVietnameseDiacritics(search).toLowerCase();
       where[Op.or] = [
-        { fullName: { [Op.iLike]: `%${search}%` } },
+        Sequelize.where(
+          Sequelize.fn("LOWER",
+            Sequelize.fn("TRANSLATE",
+              Sequelize.col("fullName"),
+              "àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴĐ",
+              "aaaaaaaaaaaaaaaaaeeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyydAAAAAAAAAAAAAAAAAEEEEEEEEEEEEIIIIIOOOOOOOOOOOOOOOOOUUUUUUUUUUUYYYYYD"
+            )
+          ),
+          { [Op.like]: `%${normalizedSearch}%` }
+        ),
         { email: { [Op.iLike]: `%${search}%` } },
         { employeeCode: { [Op.iLike]: `%${search}%` } },
       ];

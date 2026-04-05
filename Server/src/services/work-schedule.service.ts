@@ -1,4 +1,5 @@
 import { WorkSchedule } from "../models/work-schedule.model";
+import { EmployeeShiftAssignment } from "../models/employee-shift-assignment.model";
 
 export type WorkSchedulePayload = {
   name: string;
@@ -40,6 +41,14 @@ export class WorkScheduleService {
     const schedule = await WorkSchedule.findByPk(id);
     if (!schedule) throw new Error("Cấu hình giờ làm việc không tồn tại");
     if (schedule.isDefault) throw new Error("Không thể xoá ca làm việc mặc định");
+
+    const assignmentCount = await EmployeeShiftAssignment.count({
+      where: { workScheduleId: id, isDelete: false },
+    });
+    if (assignmentCount > 0) {
+      throw new Error(`Không thể xoá ca đang được gán cho ${assignmentCount} lịch làm việc. Vui lòng gỡ gán trước khi xoá.`);
+    }
+
     await schedule.destroy();
   }
 }

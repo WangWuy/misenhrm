@@ -33,6 +33,19 @@ export class AttendanceSyncService {
     return value.split("T")[0];
   }
 
+  private static parseVietnamTime(timeStr: string): Date {
+    let iso = timeStr;
+    if (!iso.includes("T")) iso = iso.replace(" ", "T");
+    const timePart = iso.split("T")[1];
+    if (timePart && !timePart.includes("+") && !timePart.includes("-") && !timePart.includes("Z")) {
+      if (timePart.split(":").length === 2) {
+        iso += ":00";
+      }
+      iso += "+07:00";
+    }
+    return new Date(iso);
+  }
+
   private static isWithinEmploymentDate(
     date: string,
     user: { hireDate?: string | Date | null; resignDate?: string | Date | null }
@@ -76,7 +89,7 @@ export class AttendanceSyncService {
       const batch = rawLogs.slice(i, i + batchSize).map((log) => ({
         fingerprintId: parseInt(log.deviceUserId, 10),
         deviceId: device.id,
-        timestamp: new Date(log.timestamp),
+        timestamp: this.parseVietnamTime(log.timestamp),
         type: log.type || 0,
         deviceSerialNumber: device.serialNumber,
       }));
@@ -159,8 +172,8 @@ export class AttendanceSyncService {
         });
       }
 
-      // Parse the cardTime to a Date
-      const timestamp = new Date(record.cardTime);
+      // Parse the cardTime explicitly as Vietnam Time
+      const timestamp = this.parseVietnamTime(record.cardTime);
       if (isNaN(timestamp.getTime())) {
         logger.warn(`Invalid timestamp: ${record.cardTime}`);
         continue;
