@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Users, CheckCircle, XCircle, Clock, AlertTriangle, LogOut } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, AlertTriangle, LogOut } from 'lucide-react';
 import TopBar from '@/components/layout/TopBar';
 import { attendanceApi } from '@/services/attendance.service';
 import { useAttendanceRefresh } from '@/hooks/useSocket';
@@ -15,7 +15,8 @@ function buildDonutGradient(data: DashboardData): string {
     { pct: (data.absent / total) * 100, color: '#ef4444' },
     { pct: (data.missingCheckout / total) * 100, color: '#8b5cf6' },
     { pct: (data.dayOff / total) * 100, color: '#64748b' },
-    { pct: (Math.max(0, total - data.present - data.late - data.absent - data.missingCheckout - data.dayOff) / total) * 100, color: '#e2e8f0' },
+    { pct: ((data.working ?? 0) / total) * 100, color: '#0ea5e9' },
+    { pct: (Math.max(0, total - data.present - data.late - data.absent - data.missingCheckout - data.dayOff - (data.working ?? 0)) / total) * 100, color: '#e2e8f0' },
   ];
   let acc = 0;
   const stops = segments.map((s) => {
@@ -33,6 +34,7 @@ interface DashboardData {
   missingCheckout: number;
   late: number;
   dayOff: number;
+  working: number;
   employees: {
     id: number;
     fullName: string;
@@ -49,6 +51,7 @@ const STATUS_MAP: Record<number, { label: string; class: string }> = {
   4: { label: 'Vắng', class: 'absent' },
   5: { label: 'Thiếu checkout', class: 'missing' },
   6: { label: 'Ngày nghỉ', class: 'dayOff' },
+  7: { label: 'Đang làm việc', class: 'working' },
 };
 
 function formatTime(iso: string | null): string {
@@ -104,60 +107,6 @@ export default function DashboardPage() {
 
         {data && (
           <>
-            {/* Stat Cards */}
-            <div className={styles.stats}>
-              <div className={`${styles.statCard} ${styles.total}`}>
-                <div className={styles.statIcon}><Users size={28} /></div>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>{data.total}</span>
-                  <span className={styles.statLabel}>Tổng nhân viên</span>
-                </div>
-              </div>
-
-              <div className={`${styles.statCard} ${styles.presentCard}`}>
-                <div className={styles.statIcon}><CheckCircle size={28} /></div>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>{data.present}</span>
-                  <span className={styles.statLabel}>Có mặt</span>
-                </div>
-                <div className={styles.statPercent}>
-                  {data.total > 0 ? Math.round((data.present / data.total) * 100) : 0}%
-                </div>
-              </div>
-
-              <div className={`${styles.statCard} ${styles.absentCard}`}>
-                <div className={styles.statIcon}><XCircle size={28} /></div>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>{data.absent}</span>
-                  <span className={styles.statLabel}>Vắng mặt</span>
-                </div>
-              </div>
-
-              <div className={`${styles.statCard} ${styles.lateCard}`}>
-                <div className={styles.statIcon}><Clock size={28} /></div>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>{data.late}</span>
-                  <span className={styles.statLabel}>Đi trễ</span>
-                </div>
-              </div>
-
-              <div className={`${styles.statCard} ${styles.missingCard}`}>
-                <div className={styles.statIcon}><LogOut size={28} /></div>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>{data.missingCheckout}</span>
-                  <span className={styles.statLabel}>Thiếu checkout</span>
-                </div>
-              </div>
-
-              <div className={`${styles.statCard} ${styles.dayOffCard}`}>
-                <div className={styles.statIcon}><Clock size={28} /></div>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>{data.dayOff}</span>
-                  <span className={styles.statLabel}>Ngày nghỉ</span>
-                </div>
-              </div>
-            </div>
-
             {/* Middle row: Donut + Highlights */}
             <div className={styles.middleRow}>
               {/* Donut chart */}
@@ -179,8 +128,9 @@ export default function DashboardPage() {
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#10b981' }} />Có mặt ({data.present})</div>
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#f59e0b' }} />Đi trễ ({data.late})</div>
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#ef4444' }} />Vắng ({data.absent})</div>
-                    <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#8b5cf6' }} />Thiếu CO ({data.missingCheckout})</div>
+                    <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#8b5cf6' }} />Thiếu checkout ({data.missingCheckout})</div>
                     <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#64748b' }} />Ngày nghỉ ({data.dayOff})</div>
+                    <div className={styles.legendItem}><span className={styles.legendDot} style={{ background: '#0ea5e9' }} />Đang làm việc ({data.working ?? 0})</div>
                   </div>
                 </div>
               </div>

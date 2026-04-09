@@ -202,6 +202,33 @@
   font-size: ds.$font-size-xs;
 }
 
+// Inline sync result message (appears next to Sync button)
+.syncMsg {
+  display: inline-flex;
+  align-items: center;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  padding: ds.$space-1 ds.$space-3;
+  border-radius: ds.$radius-full;
+  white-space: nowrap;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.syncMsgOk {
+  background: rgba(ds.$success, 0.1);
+  color: ds.$success-text-dark;
+}
+
+.syncMsgErr {
+  background: rgba(ds.$error, 0.08);
+  color: ds.$error-text-dark;
+}
+
 .btnViewShift {
   @include ds.btn-secondary;
   font-size: ds.$font-size-xs;

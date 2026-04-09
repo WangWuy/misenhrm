@@ -264,7 +264,7 @@ export class YunAttCloudService {
     try {
       const loggedIn = await this.login();
       if (!loggedIn) {
-        return { connected: false, devices: 0, message: "Login failed — check YUNATT_EMAIL and YUNATT_PASSWORD" };
+        return { connected: false, devices: 0, message: "Đăng nhập thất bại — kiểm tra YUNATT_EMAIL và YUNATT_PASSWORD" };
       }
 
       const devices = await this.getDevices();
@@ -273,7 +273,7 @@ export class YunAttCloudService {
       return {
         connected: true,
         devices: devices.length,
-        message: `Connected. ${devices.length} device(s), ${onlineCount} online.`,
+        message: `${devices.length} thiết bị trên cloud · ${onlineCount} đang online`,
       };
     } catch (error) {
       return { connected: false, devices: 0, message: (error as Error).message };

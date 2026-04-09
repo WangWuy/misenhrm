@@ -35,6 +35,7 @@ interface TodayDashboard {
   missingCheckout: number;
   late: number;
   dayOff: number;
+  working: number;
   employees: {
     id: number;
     fullName: string;
@@ -683,7 +684,7 @@ export class AttendanceService {
   static async getDaySummary(date: string, options?: { role?: number }): Promise<{
     date: string;
     employees: DaySummaryEmployee[];
-    summary: { total: number; present: number; late: number; absent: number; missingCheckout: number; earlyLeave: number; dayOff: number };
+    summary: { total: number; present: number; late: number; absent: number; missingCheckout: number; earlyLeave: number; dayOff: number; working: number };
   }> {
     const roleWhere = options?.role ? { role: options.role } : {};
     const activeEmployees = await User.findAll({
@@ -725,6 +726,7 @@ export class AttendanceService {
       missingCheckout: employees.filter((e) => e.status === AttendanceStatus.MISSING_CHECKOUT).length,
       earlyLeave: employees.filter((e) => e.status === AttendanceStatus.EARLY_LEAVE).length,
       dayOff: employees.filter((e) => e.status === AttendanceStatus.DAY_OFF).length,
+      working: employees.filter((e) => e.status === AttendanceStatus.WORKING).length,
     };
 
     return { date, employees, summary };
@@ -829,6 +831,7 @@ export class AttendanceService {
       missingCheckout: employees.filter((employee) => employee.status === AttendanceStatus.MISSING_CHECKOUT).length,
       late: employees.filter((employee) => employee.status === AttendanceStatus.LATE).length,
       dayOff: employees.filter((employee) => employee.status === AttendanceStatus.DAY_OFF).length,
+      working: employees.filter((employee) => employee.status === AttendanceStatus.WORKING).length,
       employees,
     };
   }

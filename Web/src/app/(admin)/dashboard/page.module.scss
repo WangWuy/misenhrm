@@ -26,79 +26,6 @@
   @include ds.admin-error-message;
 }
 
-// ── Stat Cards ──
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: ds.$space-4;
-
-  @include ds.md {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @include ds.lg {
-    grid-template-columns: repeat(6, 1fr);
-  }
-}
-
-.statCard {
-  @include ds.stat-card;
-  padding: ds.$space-5;
-  position: relative;
-  overflow: hidden;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 80px;
-    height: 100%;
-    opacity: 0.06;
-    border-radius: 50%;
-    transform: translate(30%, -20%);
-  }
-}
-
-.total::after { background: ds.$info; }
-.presentCard::after { background: ds.$success; }
-.absentCard::after { background: ds.$error; }
-.lateCard::after { background: ds.$warning; }
-.missingCard::after { background: #8b5cf6; }
-.dayOffCard::after { background: #64748b; }
-
-.statIcon {
-  font-size: 28px;
-  flex-shrink: 0;
-}
-
-.statInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
-
-.statValue {
-  font-size: ds.$font-size-2xl;
-  font-weight: ds.$font-weight-bold;
-  color: ds.$text-primary;
-  line-height: 1;
-}
-
-.statLabel {
-  font-size: ds.$font-size-xs;
-  color: ds.$text-secondary;
-}
-
-.statPercent {
-  font-size: ds.$font-size-sm;
-  font-weight: ds.$font-weight-semibold;
-  color: ds.$success;
-  background: rgba(ds.$success, 0.1);
-  padding: 2px ds.$space-2;
-  border-radius: ds.$radius-full;
-}
 
 // ── Middle row: Donut + Highlights ──
 .middleRow {
@@ -385,6 +312,7 @@
 .absent { background: rgba(ds.$error, 0.1); color: ds.$error-text-dark; }
 .missing { background: rgba(#8b5cf6, 0.1); color: #6d28d9; }
 .dayOff { background: ds.$neutral-100; color: ds.$text-secondary; }
+.working { background: rgba(#0ea5e9, 0.1); color: #0369a1; }
 
 .empty {
   text-align: center;

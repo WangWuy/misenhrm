@@ -174,7 +174,8 @@ export const ROLE_PAGE_ACCESS: Record<string, UserRole[]> = {
     '/users':         MANAGER_ONLY,
     '/devices':       MANAGER_ONLY,
     '/settings':      MANAGER_ONLY,
-    '/profile':       ALL_ROLES,
+    '/profile':        ALL_ROLES,
+    '/notifications':  ALL_ROLES,
 };
 
 export const canAccessPage = (role: UserRole, path: string): boolean => {

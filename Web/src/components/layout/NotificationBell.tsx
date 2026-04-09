@@ -8,7 +8,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import styles from './NotificationBell.module.scss';
 
 interface NotificationMetadata {
-  employeeId?: number;
+  userId?: number;
   employeeName?: string;
   date?: string;
   checkInTime?: string;
@@ -110,12 +110,12 @@ export default function NotificationBell() {
 
     if (
       notification.type === 'checkout_missing' &&
-      notification.metadata?.employeeId &&
+      notification.metadata?.userId &&
       notification.metadata?.date
     ) {
       setOpen(false);
       router.push(
-        `/attendance?employeeId=${notification.metadata.employeeId}&date=${notification.metadata.date}`
+        `/attendance?userId=${notification.metadata.userId}&date=${notification.metadata.date}`
       );
     }
   };
@@ -176,6 +176,15 @@ export default function NotificationBell() {
                 {!notification.isRead && <div className={styles.dot} />}
               </div>
             ))}
+          </div>
+
+          <div className={styles.footer}>
+            <button
+              className={styles.viewAll}
+              onClick={() => { setOpen(false); router.push('/notifications'); }}
+            >
+              Xem tất cả thông báo
+            </button>
           </div>
         </div>
       )}

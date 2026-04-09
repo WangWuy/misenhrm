@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { SOCKET_URL } from '@/config';
 
@@ -33,7 +33,8 @@ function getSocket(token: string): Socket {
 }
 
 export function useSocket<T = unknown>(event: string, callback: (data: T) => void, enabled = true) {
-  const onEvent = useEffectEvent(callback);
+  const callbackRef = useRef(callback);
+  callbackRef.current = callback;
 
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
@@ -42,7 +43,7 @@ export function useSocket<T = unknown>(event: string, callback: (data: T) => voi
     if (!token || token === 'undefined' || token === 'null') return;
 
     const s = getSocket(token);
-    const handler = (data: T) => onEvent(data);
+    const handler = (data: T) => callbackRef.current(data);
     s.on(event, handler);
     return () => { s.off(event, handler); };
   }, [enabled, event]);

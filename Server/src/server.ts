@@ -7,7 +7,7 @@ import sequelize, { connectDatabase } from "./config/database";
 import logger from "./utils/logger";
 import "./models";
 import { WorkSchedule } from "./models/work-schedule.model";
-import { startSyncAttendanceJob, startCheckoutReminderJob, setSocketInstance } from "./jobs";
+import { startSyncAttendanceJob, startCheckoutReminderJob, startFinalizeWorkingJob, setSocketInstance } from "./jobs";
 import { AuthService } from "./services/auth.service";
 import { ensureEmployeeShiftAssignmentSchema } from "./bootstrap/employee-shift-schema.bootstrap";
 
@@ -66,7 +66,7 @@ const startServer = async () => {
     // 5. Initialize Socket.IO
     const io = new SocketServer(httpServer, {
       cors: {
-        origin: process.env.CORS_ORIGIN || "http://localhost:5300",
+        origin: "*",
         methods: ["GET", "POST"],
       },
     });
@@ -106,6 +106,7 @@ const startServer = async () => {
     setSocketInstance(io);
     startSyncAttendanceJob();
     startCheckoutReminderJob();
+    startFinalizeWorkingJob();
 
     // 7. Start server
     httpServer.listen(PORT, () => {
@@ -119,7 +120,7 @@ const startServer = async () => {
       console.log(`🌐 API: http://localhost:${PORT}/api`);
       console.log(`❤️  Health: http://localhost:${PORT}/api/health`);
       console.log(`🔌 Socket.IO: ws://localhost:${PORT}`);
-      console.log(`⏰ Cron jobs: attendance sync (5min), checkout reminder (18:00)`);
+      console.log(`⏰ Cron jobs: attendance sync (5min), checkout reminder (per-employee endTime + 15min grace)`);
       console.log("=".repeat(50) + "\n");
     });
   } catch (error) {

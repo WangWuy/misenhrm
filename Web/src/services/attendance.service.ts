@@ -55,9 +55,7 @@ export const deviceApi = {
   create: (data: Record<string, unknown>) => api.post('/devices', data),
   update: (id: number, data: Record<string, unknown>) => api.put(`/devices/${id}`, data),
   getStats: (id: number) => api.get(`/devices/${id}/stats`),
-  ping: (id: number) => api.post(`/devices/${id}/ping`),
-  sync: (id: number, date?: string) => api.post(`/devices/${id}/sync${date ? `?date=${date}` : ''}`),
-  checkStatus: () => api.post('/devices/check-status'),
+  checkStatus: () => api.post('/devices/check-status'), // queries YunAtt Cloud for device status
   delete: (id: number) => api.delete(`/devices/${id}`),
 };
 

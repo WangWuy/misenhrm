@@ -4,7 +4,7 @@
   @include ds.admin-page;
   display: flex;
   flex-direction: column;
-  gap: ds.$space-5;
+  gap: ds.$space-4;
 }
 
 // ── TopBar Actions ──
@@ -19,9 +19,62 @@
   font-size: ds.$font-size-xs;
 }
 
-.btnCheck {
+.btnSync {
   @include ds.btn-secondary;
   font-size: ds.$font-size-xs;
+}
+
+// ── Sync result toast ──
+.syncToast {
+  padding: ds.$space-3 ds.$space-4;
+  border-radius: ds.$radius-md;
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.toastOk {
+  background: rgba(ds.$success, 0.08);
+  border: 1px solid rgba(ds.$success, 0.25);
+  color: ds.$success-text-dark;
+}
+
+.toastErr {
+  background: rgba(ds.$error, 0.06);
+  border: 1px solid rgba(ds.$error, 0.2);
+  color: ds.$error-text-dark;
+}
+
+// ── Cloud Mode Banner ──
+.cloudModeBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: ds.$space-3;
+  padding: ds.$space-3 ds.$space-4;
+  background: rgba(ds.$brand-500, 0.05);
+  border: 1px solid ds.$brand-200;
+  border-radius: ds.$radius-lg;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+}
+
+.cloudModeIcon {
+  font-size: ds.$font-size-lg;
+  flex-shrink: 0;
+}
+
+.cloudModeText {
+  line-height: ds.$line-height-normal;
+
+  strong {
+    color: ds.$brand-700;
+    font-weight: ds.$font-weight-semibold;
+  }
 }
 
 // ── Device Grid ──
@@ -43,7 +96,7 @@
 }
 
 .skeletonCard {
-  height: 220px;
+  height: 200px;
   border-radius: ds.$radius-xl;
   background: linear-gradient(90deg, ds.$neutral-100 25%, ds.$surface-card 50%, ds.$neutral-100 75%);
   background-size: 200% 100%;
@@ -81,7 +134,7 @@
 .emptyHint {
   font-size: ds.$font-size-sm;
   color: ds.$text-secondary;
-  max-width: 340px;
+  max-width: 380px;
   margin: 0;
 }
 

@@ -76,9 +76,18 @@ function calculateLunchDeduction(
 function calculateStatus(
   schedule: ScheduleTiming,
   checkIn: Date,
-  checkOut: Date | null
+  checkOut: Date | null,
+  date?: string
 ): AttendanceStatus {
   if (!checkOut) {
+    // Nếu đang trong ca (chưa qua endTime + grace) → WORKING, chưa thể kết luận MISSING
+    if (date) {
+      const shiftEnd = new Date(`${date}T${schedule.endTime}:00+07:00`);
+      shiftEnd.setMinutes(shiftEnd.getMinutes() + schedule.checkoutGraceMinutes);
+      if (new Date() < shiftEnd) {
+        return AttendanceStatus.WORKING;
+      }
+    }
     return AttendanceStatus.MISSING_CHECKOUT;
   }
 
@@ -126,7 +135,7 @@ function calculateFromDates(
     checkOut,
     totalMinutes,
     lunchDeducted,
-    status: calculateStatus(schedule, checkIn, checkOut),
+    status: calculateStatus(schedule, checkIn, checkOut, date),
   };
 }
 

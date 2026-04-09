@@ -26,7 +26,8 @@ interface CloudConnection {
 export default function DevicesPage() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
-  const [checking, setChecking] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncResult, setSyncResult] = useState<string | null>(null);
   const [cloudConnection, setCloudConnection] = useState<CloudConnection | null>(null);
   const [checkingCloud, setCheckingCloud] = useState(false);
 
@@ -37,6 +38,7 @@ export default function DevicesPage() {
 
   // Auto-refresh ref
   const refreshTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const syncResultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ─── Data fetching ───────────────────────────────
   const fetchDevices = useCallback(async () => {
@@ -50,22 +52,31 @@ export default function DevicesPage() {
 
   useEffect(() => {
     fetchDevices();
-
-    // Auto-refresh every 60s
     refreshTimerRef.current = setInterval(fetchDevices, 60_000);
     return () => {
       if (refreshTimerRef.current) clearInterval(refreshTimerRef.current);
+      if (syncResultTimer.current) clearTimeout(syncResultTimer.current);
     };
   }, [fetchDevices]);
 
-  // ─── Actions ─────────────────────────────────────
-  const handleCheckStatus = async () => {
-    setChecking(true);
+  // ─── Cloud sync (global) ─────────────────────────
+  // In cloud-only mode: sync = pull ALL data from YunAtt Cloud
+  // No per-device sync — cloud returns all device data at once
+  const handleCloudSync = async () => {
+    setSyncing(true);
+    setSyncResult(null);
     try {
-      const res = await deviceApi.checkStatus();
-      setDevices(res.data.data || []);
+      const today = new Date().toISOString().split('T')[0];
+      const res = await attendanceApi.syncCloud(today);
+      const { cloudSynced, processedRecords } = res.data?.data || {};
+      setSyncResult(`✅ Đồng bộ thành công: ${cloudSynced ?? 0} log mới, ${processedRecords ?? 0} bản ghi được xử lý`);
+      fetchDevices();
+    } catch {
+      setSyncResult('❌ Không thể kết nối YunAtt Cloud');
     } finally {
-      setChecking(false);
+      setSyncing(false);
+      if (syncResultTimer.current) clearTimeout(syncResultTimer.current);
+      syncResultTimer.current = setTimeout(() => setSyncResult(null), 6000);
     }
   };
 
@@ -73,21 +84,33 @@ export default function DevicesPage() {
     setCheckingCloud(true);
     try {
       const res = await attendanceApi.cloudStatus();
-      setCloudConnection(res.data?.data?.connection || null);
+      const conn = res.data?.data?.connection || null;
+      setCloudConnection(conn);
+      // Also refresh device list status from cloud
+      await deviceApi.checkStatus();
+      fetchDevices();
+    } catch {
+      setCloudConnection({ connected: false, devices: 0, message: 'Không thể kết nối tới YunAtt Cloud' });
     } finally {
       setCheckingCloud(false);
     }
   };
 
-  const handleOpenAdd = () => {
-    setEditTarget(null);
-    setShowForm(true);
-  };
+  // Auto-check cloud connection on mount (silent, no loading state)
+  useEffect(() => {
+    attendanceApi.cloudStatus()
+      .then((res) => {
+        const conn = res.data?.data?.connection || null;
+        if (conn) setCloudConnection(conn);
+      })
+      .catch(() => {
+        setCloudConnection({ connected: false, devices: 0, message: 'Không thể kết nối tới YunAtt Cloud' });
+      });
+  }, []);
 
-  const handleOpenEdit = (device: Device) => {
-    setEditTarget(device);
-    setShowForm(true);
-  };
+  // ─── Modal helpers ───────────────────────────────
+  const handleOpenAdd = () => { setEditTarget(null); setShowForm(true); };
+  const handleOpenEdit = (device: Device) => { setEditTarget(device); setShowForm(true); };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -98,13 +121,12 @@ export default function DevicesPage() {
     setDeleteTarget(null);
   };
 
-  // ─── Derived stats ───────────────────────────────
+  // ─── Derived ─────────────────────────────────────
   const onlineCount = devices.filter((d) => d.status === 1).length;
   const subtitle = devices.length > 0
-    ? `${devices.length} thiết bị · ${onlineCount} online`
+    ? `${devices.length} thiết bị · ${onlineCount} online · Cloud sync`
     : 'Chưa có thiết bị';
 
-  // ─── Render ──────────────────────────────────────
   return (
     <>
       <TopBar
@@ -115,14 +137,21 @@ export default function DevicesPage() {
             <button className={styles.btnAdd} onClick={handleOpenAdd}>
               ➕ Thêm thiết bị
             </button>
-            <button className={styles.btnCheck} onClick={handleCheckStatus} disabled={checking}>
-              {checking ? '⏳ Đang kiểm tra...' : '📡 Kiểm tra trạng thái'}
+            <button className={styles.btnSync} onClick={handleCloudSync} disabled={syncing}>
+              {syncing ? '⏳ Đang sync...' : '☁️ Sync từ Cloud'}
             </button>
           </div>
         }
       />
 
       <div className={styles.page}>
+        {/* Sync result toast */}
+        {syncResult && (
+          <div className={`${styles.syncToast} ${syncResult.startsWith('✅') ? styles.toastOk : styles.toastErr}`}>
+            {syncResult}
+          </div>
+        )}
+
         {/* Stats + Cloud Banner */}
         <DeviceStatsSection
           devices={devices}
@@ -131,6 +160,15 @@ export default function DevicesPage() {
           onCheckCloud={handleCheckCloud}
           checkingCloud={checkingCloud}
         />
+
+        {/* Cloud-only info banner */}
+        <div className={styles.cloudModeBanner}>
+          <span className={styles.cloudModeIcon}>☁️</span>
+          <div className={styles.cloudModeText}>
+            <strong>Cloud-only mode</strong> — Dữ liệu chấm công được đồng bộ tự động từ YunAtt Cloud mỗi 5 phút.
+            Không cần kết nối trực tiếp tới thiết bị.
+          </div>
+        </div>
 
         {/* Device Grid */}
         {loading ? (
@@ -143,7 +181,9 @@ export default function DevicesPage() {
           <div className={styles.empty}>
             <div className={styles.emptyIcon}>📡</div>
             <p className={styles.emptyTitle}>Chưa có thiết bị nào</p>
-            <p className={styles.emptyHint}>Thêm thiết bị YunAtt Cloud để bắt đầu đồng bộ chấm công</p>
+            <p className={styles.emptyHint}>
+              Thêm serial number của thiết bị trên YunAtt Cloud để theo dõi trạng thái
+            </p>
             <button className={styles.btnEmptyAdd} onClick={handleOpenAdd}>
               ➕ Thêm thiết bị đầu tiên
             </button>
@@ -156,7 +196,6 @@ export default function DevicesPage() {
                 device={dev}
                 onEdit={handleOpenEdit}
                 onDelete={setDeleteTarget}
-                onRefresh={fetchDevices}
               />
             ))}
           </div>
@@ -177,7 +216,7 @@ export default function DevicesPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title="Xóa thiết bị?"
-        message={`Thiết bị "${deleteTarget?.name}" sẽ bị xóa khỏi hệ thống.`}
+        message={`Thiết bị "${deleteTarget?.name}" sẽ bị xóa khỏi danh sách theo dõi.`}
         confirmText="Xóa"
         variant="danger"
       />

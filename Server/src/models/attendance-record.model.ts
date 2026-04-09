@@ -12,6 +12,7 @@ export enum AttendanceStatus {
   ABSENT = 4,
   MISSING_CHECKOUT = 5,
   DAY_OFF = 6,
+  WORKING = 7,
 }
 
 // =====================================================

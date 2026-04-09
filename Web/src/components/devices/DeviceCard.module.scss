@@ -4,7 +4,6 @@
   @include ds.card-base;
   display: flex;
   flex-direction: column;
-  gap: 0;
   overflow: hidden;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
   position: relative;
@@ -18,27 +17,21 @@
   &.online::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: 0; left: 0; right: 0;
     height: 2px;
     background: ds.$success;
   }
   &.offline::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: 0; left: 0; right: 0;
     height: 2px;
     background: ds.$neutral-400;
   }
   &.error::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: 0; left: 0; right: 0;
     height: 2px;
     background: ds.$error;
   }
@@ -60,7 +53,6 @@
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-
   .online & { background: ds.$success; }
   .offline & { background: ds.$neutral-400; }
   .error & { background: ds.$error; }
@@ -78,8 +70,8 @@
 }
 
 @keyframes pulse {
-  0% { transform: scale(1); opacity: 0.4; }
-  50% { transform: scale(2.5); opacity: 0; }
+  0%   { transform: scale(1); opacity: 0.4; }
+  50%  { transform: scale(2.5); opacity: 0; }
   100% { transform: scale(1); opacity: 0; }
 }
 
@@ -88,10 +80,15 @@
   font-weight: ds.$font-weight-semibold;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-
   .online & { color: ds.$success-text-dark; }
   .offline & { color: ds.$text-secondary; }
   .error & { color: ds.$error-text-dark; }
+}
+
+.cloudNote {
+  margin-left: auto;
+  font-size: ds.$font-size-xs;
+  color: ds.$text-tertiary;
 }
 
 // ── Body ──
@@ -160,30 +157,6 @@ code.infoVal {
   border-radius: 3px;
 }
 
-// ── Ping result ──
-.pingResult {
-  padding: ds.$space-2 ds.$space-3;
-  border-radius: ds.$radius-md;
-  font-size: ds.$font-size-xs;
-  font-weight: ds.$font-weight-medium;
-  animation: slideIn 0.2s ease;
-}
-
-@keyframes slideIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.pingOk {
-  background: rgba(ds.$success, 0.1);
-  color: ds.$success-text-dark;
-}
-
-.pingFail {
-  background: rgba(ds.$error, 0.08);
-  color: ds.$error-text-dark;
-}
-
 // ── Actions ──
 .actions {
   display: flex;
@@ -193,60 +166,22 @@ code.infoVal {
   background: ds.$surface-hover;
 }
 
-.btnSync {
-  @include ds.btn-primary;
-  font-size: ds.$font-size-xs;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: ds.$space-1;
-  height: 32px;
-  padding: 0 ds.$space-3;
-}
-
-.btnPing {
+.btnEdit {
   @include ds.btn-secondary;
   font-size: ds.$font-size-xs;
-  display: flex;
-  align-items: center;
-  gap: ds.$space-1;
+  flex: 1;
   height: 32px;
   padding: 0 ds.$space-3;
-}
-
-.btnEdit {
-  @include ds.btn-ghost;
-  font-size: ds.$font-size-xs;
-  height: 32px;
-  width: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .btnDelete {
   @include ds.btn-ghost;
   font-size: ds.$font-size-xs;
   height: 32px;
-  width: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 0 ds.$space-3;
   color: ds.$error;
 
   &:hover:not(:disabled) {
     background: rgba(ds.$error, 0.08);
   }
-}
-
-.spinIcon {
-  display: inline-block;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }

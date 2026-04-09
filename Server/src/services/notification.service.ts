@@ -99,7 +99,7 @@ export const NotificationService = {
         existing
           .filter((notification) => {
             const metadata = notification.metadata as Record<string, unknown> | null;
-            return metadata?.employeeId === employee.userId && metadata?.date === employee.date;
+            return metadata?.userId === employee.userId && metadata?.date === employee.date;
           })
           .map((notification) => notification.userId)
       );
@@ -114,9 +114,9 @@ export const NotificationService = {
           userId: targetUserId,
           type: NotificationType.CHECKOUT_MISSING,
           title: `Thiếu checkout: ${employee.fullName}`,
-          message: `Check-in ${checkInTime} ngày ${employee.date}. Cần bổ sung giờ ra.`,
+          message: `Check-in ${checkInTime} ngày ${employee.date.split("-").reverse().join("/")}. Cần bổ sung giờ ra.`,
           metadata: {
-            employeeId: employee.userId,
+            userId: employee.userId,
             employeeName: employee.fullName,
             date: employee.date,
             checkInTime,

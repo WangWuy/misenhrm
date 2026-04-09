@@ -1,0 +1,101 @@
+@use '@/styles/design-system' as ds;
+
+.page { @include ds.admin-page; max-width: 720px; }
+
+.card {
+  @include ds.card-base;
+  overflow: hidden;
+}
+
+.empty {
+  padding: ds.$space-12 ds.$space-4;
+  text-align: center;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-tertiary;
+}
+
+// ── Item ──
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: ds.$space-3;
+  padding: ds.$space-4 ds.$space-5;
+  border-bottom: 1px solid ds.$neutral-100;
+  position: relative;
+  transition: background ds.$transition-fast;
+
+  &:last-child { border-bottom: none; }
+
+  &.unread { background: rgba(ds.$brand-50, 0.5); }
+
+  &.clickable {
+    cursor: pointer;
+    &:hover { background: ds.$surface-hover; }
+  }
+}
+
+.icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.content { flex: 1; min-width: 0; }
+
+.title {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-primary;
+  line-height: ds.$line-height-tight;
+}
+
+.message {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+  margin-top: 2px;
+}
+
+.time {
+  font-size: 11px;
+  color: ds.$text-tertiary;
+  margin-top: 4px;
+  display: block;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ds.$brand-500;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+// ── Actions ──
+.btnMarkAll {
+  font-size: ds.$font-size-sm;
+  color: ds.$brand-600;
+  font-weight: ds.$font-weight-medium;
+  padding: ds.$space-1 ds.$space-3;
+  border: 1px solid ds.$brand-300;
+  border-radius: ds.$radius-md;
+  cursor: pointer;
+  transition: background ds.$transition-fast;
+
+  &:hover { background: ds.$brand-50; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.btnLoadMore {
+  width: 100%;
+  padding: ds.$space-3;
+  font-size: ds.$font-size-sm;
+  color: ds.$brand-600;
+  font-weight: ds.$font-weight-medium;
+  border-top: 1px solid ds.$border-default;
+  cursor: pointer;
+  transition: background ds.$transition-fast;
+
+  &:hover { background: ds.$surface-hover; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}

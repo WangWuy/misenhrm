@@ -40,31 +40,6 @@ export interface DeviceStats {
 
 export class DeviceService {
 
-  /**
-   * Ping a device via YunAtt Cloud.
-   * Checks device online status against Cloud device list.
-   */
-  static async ping(serialNumber: string): Promise<boolean> {
-    try {
-      const cloud = new YunAttCloudService();
-      const loggedIn = await cloud.login();
-      if (!loggedIn) return false;
-
-      const devices = await cloud.getDevices();
-      const found = devices.find((d) => d.series === serialNumber);
-
-      if (!found) {
-        logger.warn(`Device serial ${serialNumber} not found in YunAtt Cloud`);
-        return false;
-      }
-
-      // YunAtt: status 0 = online, 1 = offline
-      return found.status === 0;
-    } catch (error) {
-      logger.error(`Cloud ping failed for ${serialNumber}`, { error });
-      return false;
-    }
-  }
 
   /**
    * Update DB status for all registered devices using Cloud status.

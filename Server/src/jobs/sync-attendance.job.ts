@@ -184,6 +184,12 @@ async function runSync(isRetry = false): Promise<void> {
       affectedDatesByUser.set(userId, dates);
     });
 
+    // 3b. Fix MISSING_CHECKOUT → WORKING cho các record hôm nay còn trong ca
+    const rectified = await AttendanceSyncService.rectifyWorkingStatus(today);
+    if (rectified > 0) {
+      logger.info(`${label} Rectified ${rectified} records: MISSING_CHECKOUT → WORKING`);
+    }
+
     // 4. Backfill: process last 3 days to catch any missing data
     //    (handles server restart, weekend gaps, late cloud pushes)
     if (!isRetry) {

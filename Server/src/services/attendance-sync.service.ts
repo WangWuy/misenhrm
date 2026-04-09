@@ -9,6 +9,8 @@ import { DeviceService } from "./device.service";
 import { YunAttCloudService } from "./yunatt-cloud.service";
 import { AttendanceRecordCalculator } from "./attendance-record-calculator.service";
 import { EmployeeShiftAssignmentService } from "./employee-shift-assignment.service";
+import { EmployeeShiftAssignment } from "../models/employee-shift-assignment.model";
+import { WorkSchedule } from "../models/work-schedule.model";
 import logger from "../utils/logger";
 
 // =====================================================
@@ -67,47 +69,11 @@ export class AttendanceSyncService {
     const device = await Device.findByPk(deviceId);
     if (!device) throw new Error(`Device ${deviceId} not found`);
 
-    let rawLogs;
-    try {
-      rawLogs = await DeviceService.getAttendances(device.ipAddress, device.port);
-    } catch (error) {
-      await device.update({ status: DeviceStatus.ERROR });
-      logger.error(`Sync failed for device ${device.name}`, { error });
-      throw error;
+    if (device.ipAddress !== "0.0.0.0" && device.model !== "Cloud Sync") {
+      throw new Error(`Device ${device.name} uses deprecated TCP sync.`);
     }
-
-    if (!rawLogs.length) {
-      await device.update({ lastSyncAt: new Date(), status: DeviceStatus.ONLINE, lastOnlineAt: new Date() });
-      return 0;
-    }
-
-    // Bulk upsert — skip duplicates via unique constraint
-    let insertedCount = 0;
-    const batchSize = 100;
-
-    for (let i = 0; i < rawLogs.length; i += batchSize) {
-      const batch = rawLogs.slice(i, i + batchSize).map((log) => ({
-        fingerprintId: parseInt(log.deviceUserId, 10),
-        deviceId: device.id,
-        timestamp: this.parseVietnamTime(log.timestamp),
-        type: log.type || 0,
-        deviceSerialNumber: device.serialNumber,
-      }));
-
-      const result = await AttendanceLog.bulkCreate(batch, {
-        ignoreDuplicates: true,
-      });
-      insertedCount += result.length;
-    }
-
-    await device.update({
-      lastSyncAt: new Date(),
-      status: DeviceStatus.ONLINE,
-      lastOnlineAt: new Date(),
-    });
-
-    logger.info(`Synced ${insertedCount} new logs from device ${device.name}`);
-    return insertedCount;
+    
+    return 0; // Legacy TCP sync removed
   }
 
   /**
@@ -118,22 +84,15 @@ export class AttendanceSyncService {
     const results = [];
 
     for (const device of devices) {
-      // Skip cloud-synced devices — they don't support direct TCP connection
       if (device.ipAddress === "0.0.0.0" || device.model === "Cloud Sync") {
         continue;
       }
-
-      try {
-        const synced = await this.syncDevice(device.id);
-        results.push({ deviceId: device.id, name: device.name, synced });
-      } catch (error) {
-        results.push({
-          deviceId: device.id,
-          name: device.name,
-          synced: 0,
-          error: (error as Error).message,
-        });
-      }
+      results.push({
+        deviceId: device.id,
+        name: device.name,
+        synced: 0,
+        error: "Legacy TCP sync is deprecated",
+      });
     }
 
     return results;
@@ -356,5 +315,68 @@ export class AttendanceSyncService {
       processedCount,
       affectedUserIds: [...affectedUserIds],
     };
+  }
+
+  /**
+   * Kiểm tra lại các record MISSING_CHECKOUT của hôm nay:
+   * nếu ca chưa kết thúc → chuyển sang WORKING.
+   * Chạy sau mỗi lần sync để fix record bị lưu sai từ lần trước.
+   */
+  static async rectifyWorkingStatus(date: string): Promise<number> {
+    const now = new Date();
+    // Giờ VN = UTC+7
+    const vnNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+    const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+
+    const missingRecords = await AttendanceRecord.findAll({
+      where: {
+        date,
+        status: AttendanceStatus.MISSING_CHECKOUT,
+        checkIn: { [Op.not]: null },
+        checkOut: null,
+      },
+    });
+
+    if (!missingRecords.length) return 0;
+
+    const userIds = missingRecords.map((r) => r.userId);
+    const shiftAssignments = await EmployeeShiftAssignment.findAll({
+      where: { userId: { [Op.in]: userIds }, date, isDelete: false },
+      include: [
+        { model: WorkSchedule, as: "workSchedule", attributes: ["id", "endTime", "checkoutGraceMinutes"] },
+      ],
+    });
+    const shiftByUser = new Map<number, EmployeeShiftAssignment>();
+    for (const s of shiftAssignments) shiftByUser.set(s.userId, s);
+
+    const defaultSchedule = await WorkSchedule.findOne({ where: { isDefault: true } });
+
+    let updated = 0;
+    for (const record of missingRecords) {
+      const shift = shiftByUser.get(record.userId);
+      let endTime: string = defaultSchedule?.endTime ?? "17:30";
+      let graceMinutes: number = defaultSchedule?.checkoutGraceMinutes ?? 15;
+
+      if (shift) {
+        if (shift.overrideEndTime) {
+          endTime = shift.overrideEndTime;
+        } else {
+          const ws = (shift as any).workSchedule as WorkSchedule | null;
+          if (ws?.endTime) endTime = ws.endTime;
+          if (ws?.checkoutGraceMinutes != null) graceMinutes = ws.checkoutGraceMinutes;
+        }
+      }
+
+      const [endH, endM] = endTime.split(":").map(Number);
+      const deadline = endH * 60 + endM + graceMinutes;
+
+      if (currentMinutes < deadline) {
+        await record.update({ status: AttendanceStatus.WORKING });
+        updated++;
+        logger.info(`[SYNC:rectify] userId=${record.userId} MISSING_CHECKOUT → WORKING (ca kết thúc ${endTime}+${graceMinutes}min)`);
+      }
+    }
+
+    return updated;
   }
 }

@@ -169,3 +169,24 @@
   flex-shrink: 0;
   margin-top: 6px;
 }
+
+// ── Footer ──
+.footer {
+  border-top: 1px solid ds.$border-default;
+  padding: ds.$space-2 ds.$space-4;
+  text-align: center;
+}
+
+.viewAll {
+  font-size: ds.$font-size-sm;
+  color: ds.$brand-600;
+  font-weight: ds.$font-weight-medium;
+  cursor: pointer;
+  width: 100%;
+  padding: ds.$space-1 0;
+
+  &:hover {
+    color: ds.$brand-700;
+    text-decoration: underline;
+  }
+}
