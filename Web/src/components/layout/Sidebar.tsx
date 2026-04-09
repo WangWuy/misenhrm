@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -29,7 +30,7 @@ export default function Sidebar() {
     <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''}`}>
       {/* Logo */}
       <div className={styles.logo}>
-        <div className={styles.logoIcon}>M</div>
+        <Image src="/logo.png" alt="MisenHR Logo" width={36} height={36} className={styles.logoImage} />
         {!collapsed && <span className={styles.logoText}>MisenHR</span>}
       </div>
 

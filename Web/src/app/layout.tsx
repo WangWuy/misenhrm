@@ -12,6 +12,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "MisenHR — Human Resource Management",
   description: "MisenHR - Hệ thống quản lý nhân sự",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
