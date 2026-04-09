@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ScheduleBoardData, ScheduleBoardDay, ScheduleBoardSelection, WorkScheduleOption } from './schedule-board.types';
+import { API_BASE_URL } from '@/config';
 import styles from './ScheduleBoard.module.scss';
+
+function getAvatarSrc(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) return null;
+  if (avatarUrl.startsWith('http')) return avatarUrl;
+  return `${API_BASE_URL}${avatarUrl}`;
+}
 
 const SHIFT_COLORS = [
   '#2563eb',
@@ -252,7 +259,7 @@ export function ScheduleBoard({
                       isToday ? styles.dayColToday : '',
                     ].filter(Boolean).join(' ')}
                   >
-                    <span className={styles.dayNum}>{dayNum}</span>
+                    <span className={styles.dayNum}>{String(dayNum).padStart(2, '0')}/{String(safeMonth).padStart(2, '0')}</span>
                     <span className={styles.dayDow}>{DOW_LABELS[dow] ?? ''}</span>
                   </th>
                 );
@@ -268,10 +275,19 @@ export function ScheduleBoard({
               >
                 <td className={styles.stickyCol}>
                   <div className={styles.employeeCell}>
-                    <span className={styles.employeeName}>{row.employee.fullName}</span>
-                    {row.employee.employeeCode && (
-                      <span className={styles.employeeCode}>{row.employee.employeeCode}</span>
-                    )}
+                    <div className={styles.employeeAvatar}>
+                      {getAvatarSrc(row.employee.avatarUrl) ? (
+                        <img src={getAvatarSrc(row.employee.avatarUrl)!} alt="" className={styles.employeeAvatarImg} />
+                      ) : (
+                        <span className={styles.employeeAvatarFallback}>{row.employee.fullName.charAt(0).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className={styles.employeeInfo}>
+                      <span className={styles.employeeName}>{row.employee.fullName}</span>
+                      {row.employee.employeeCode && (
+                        <span className={styles.employeeCode}>{row.employee.employeeCode}</span>
+                      )}
+                    </div>
                   </div>
                 </td>
                 {row.days.map((day) => {

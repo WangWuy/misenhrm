@@ -4,6 +4,7 @@ import { BaseModel, baseModelAttributes, getBaseModelConfig } from "./baseModel/
 export enum NotificationType {
   CHECKOUT_MISSING = "checkout_missing",
   ATTENDANCE_SYNC = "attendance_sync",
+  DEVICE_OFFLINE = "device_offline",
   SYSTEM = "system",
 }
 

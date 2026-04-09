@@ -1,0 +1,163 @@
+@use '@/styles/design-system' as ds;
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-3;
+}
+
+// ── Stats Row ──
+.section {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: ds.$space-3;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.statCard {
+  @include ds.card-base;
+  padding: ds.$space-4;
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  transition: transform 0.15s ease;
+  border-radius: ds.$radius-xl;
+
+  &:hover { transform: translateY(-1px); }
+
+  &.onlineStat { border-color: rgba(ds.$success, 0.3); }
+  &.offlineStat { border-color: rgba(ds.$error, 0.2); }
+
+  &.skeleton {
+    height: 72px;
+    background: linear-gradient(90deg, ds.$neutral-100 25%, ds.$surface-card 50%, ds.$neutral-100 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.statIcon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.statBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statValue {
+  font-size: ds.$font-size-2xl;
+  font-weight: ds.$font-weight-bold;
+  color: ds.$text-primary;
+  line-height: 1;
+
+  &.onlineValue { color: ds.$success-text-dark; }
+  &.offlineValue { color: ds.$error-text-dark; }
+}
+
+.statLabel {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+}
+
+// ── Cloud Banner ──
+.cloudBanner {
+  @include ds.card-base;
+  padding: ds.$space-3 ds.$space-4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ds.$space-3;
+  flex-wrap: wrap;
+  border-radius: ds.$radius-xl;
+}
+
+.cloudLeft {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  flex-wrap: wrap;
+}
+
+.cloudIcon {
+  font-size: ds.$font-size-xl;
+}
+
+.cloudInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cloudTitle {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+}
+
+.cloudMsg {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
+
+  &.cloudOk { color: ds.$success-text-dark; }
+  &.cloudErr { color: ds.$error-text-dark; }
+}
+
+.cloudBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px ds.$space-3;
+  border-radius: ds.$radius-full;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-semibold;
+
+  &.cloudBadgeOk {
+    background: rgba(ds.$success, 0.1);
+    color: ds.$success-text-dark;
+  }
+  &.cloudBadgeErr {
+    background: rgba(ds.$error, 0.08);
+    color: ds.$error-text-dark;
+  }
+}
+
+.btnCloud {
+  @include ds.btn-secondary;
+  font-size: ds.$font-size-xs;
+  padding: ds.$space-2 ds.$space-4;
+  white-space: nowrap;
+}
+
+// ── Warnings ──
+.offlineWarning {
+  padding: ds.$space-3 ds.$space-4;
+  background: rgba(ds.$warning, 0.08);
+  border: 1px solid rgba(ds.$warning, 0.25);
+  border-radius: ds.$radius-md;
+  font-size: ds.$font-size-sm;
+  color: ds.$warning-text-dark;
+}
+
+.errorWarning {
+  padding: ds.$space-3 ds.$space-4;
+  background: rgba(ds.$error, 0.06);
+  border: 1px solid rgba(ds.$error, 0.2);
+  border-radius: ds.$radius-md;
+  font-size: ds.$font-size-sm;
+  color: ds.$error-text-dark;
+}

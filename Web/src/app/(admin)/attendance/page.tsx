@@ -13,10 +13,17 @@ import {
 } from '@/components/attendance/schedule-board.types';
 import { useAuth } from '@/providers/AuthProvider';
 import { attendanceApi, exportApi, shiftAssignmentApi, workScheduleApi } from '@/services/attendance.service';
+import { API_BASE_URL } from '@/config';
 
 import { useAttendanceRefresh } from '@/hooks/useSocket';
 import { PERMISSIONS, ROLE_LABELS, UserRole } from '@/constants/permissions';
 import styles from './page.module.scss';
+
+function getAvatarSrc(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) return null;
+  if (avatarUrl.startsWith('http')) return avatarUrl;
+  return `${API_BASE_URL}${avatarUrl}`;
+}
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -71,7 +78,7 @@ interface TimesheetDay {
 }
 
 interface TimesheetEmployee {
-  employee: { id: number; fullName: string; employeeCode: string | null };
+  employee: { id: number; fullName: string; employeeCode: string | null; avatarUrl: string | null };
   days: TimesheetDay[];
   summary: { presentDays: number; lateDays: number; absentDays: number; dayOffDays: number; totalHours: number; totalMinutes: number };
 }
@@ -86,6 +93,7 @@ interface DaySummaryEmployee {
   id: number;
   fullName: string;
   employeeCode: string | null;
+  avatarUrl: string | null;
   checkIn: string | null;
   checkOut: string | null;
   status: number;
@@ -1062,8 +1070,17 @@ export default function AttendancePage() {
                     return (
                       <div key={emp.id} className={styles.dayViewRow} style={{ borderLeftColor: cfg?.text ?? '#ccc' }}>
                         <div className={styles.dayViewName}>
-                          <span className={styles.empName}>{emp.fullName}</span>
-                          {emp.employeeCode && <span className={styles.empCode}>{emp.employeeCode}</span>}
+                          <div className={styles.empAvatarSmall}>
+                            {getAvatarSrc(emp.avatarUrl) ? (
+                              <img src={getAvatarSrc(emp.avatarUrl)!} alt="" className={styles.empAvatarImg} />
+                            ) : (
+                              <span className={styles.empAvatarFallback}>{emp.fullName.charAt(0).toUpperCase()}</span>
+                            )}
+                          </div>
+                          <div className={styles.empCell}>
+                            <span className={styles.empName}>{emp.fullName}</span>
+                            {emp.employeeCode && <span className={styles.empCode}>{emp.employeeCode}</span>}
+                          </div>
                         </div>
                         <div className={styles.dayViewTimes}>
                           <span>{formatTime(emp.checkIn)} – {formatTime(emp.checkOut)}</span>
@@ -1110,24 +1127,40 @@ export default function AttendancePage() {
                             isToday ? styles.dayColToday : '',
                           ].filter(Boolean).join(' ')}
                         >
-                          <span className={styles.dayNum}>{dayNum}</span>
+                          <span className={styles.dayNum}>{String(dayNum).padStart(2, '0')}/{String(mo).padStart(2, '0')}</span>
                           <span className={styles.dayDow}>{DOW_LABELS[dow]}</span>
                         </th>
                       );
                     })}
-                    <th className={styles.summaryCol}>Ngày</th>
-                    <th className={styles.summaryCol}>Thời gian</th>
+                    <th className={`${styles.summaryCol} ${styles.summaryColDays}`}>Ngày</th>
+                    <th className={`${styles.summaryCol} ${styles.summaryColTime}`}>Thời gian</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {managerData.timesheet.map((row) => (
+                  {managerData.timesheet.map((row) => {
+                    const weekRangeForSummary = filters.week ? getWeekRanges(managerData.daysInMonth)[filters.week - 1] : null;
+                    const visibleDays = weekRangeForSummary
+                      ? row.days.filter((d) => { const n = Number(d.date.split('-')[2]); return n >= weekRangeForSummary.start && n <= weekRangeForSummary.end; })
+                      : row.days;
+                    const filteredPresentDays = visibleDays.filter((d) => d.status === 1 || d.status === 2).length;
+                    const filteredTotalMinutes = visibleDays.reduce((s, d) => s + (d.totalMinutes ?? 0), 0);
+                    return (
                     <tr key={row.employee.id}>
                       <td className={styles.stickyCol}>
                         <div className={styles.empCell}>
-                          <span className={styles.empName}>{row.employee.fullName}</span>
-                          {row.employee.employeeCode && (
-                            <span className={styles.empCode}>{row.employee.employeeCode}</span>
-                          )}
+                          <div className={styles.empAvatarSmall}>
+                            {getAvatarSrc(row.employee.avatarUrl) ? (
+                              <img src={getAvatarSrc(row.employee.avatarUrl)!} alt="" className={styles.empAvatarImg} />
+                            ) : (
+                              <span className={styles.empAvatarFallback}>{row.employee.fullName.charAt(0).toUpperCase()}</span>
+                            )}
+                          </div>
+                          <div className={styles.empInfo}>
+                            <span className={styles.empName}>{row.employee.fullName}</span>
+                            {row.employee.employeeCode && (
+                              <span className={styles.empCode}>{row.employee.employeeCode}</span>
+                            )}
+                          </div>
                           <button
                             id={`btn-shifts-${row.employee.id}`}
                             className={styles.btnShiftLink}
@@ -1198,12 +1231,13 @@ export default function AttendancePage() {
                           </td>
                         );
                       })}
-                      <td className={styles.summaryCell}>{row.summary.presentDays + row.summary.lateDays}</td>
-                      <td className={styles.summaryCell}>
-                        {formatMinutes((row.summary.totalHours * 60) + row.summary.totalMinutes)}
+                      <td className={`${styles.summaryCell} ${styles.summaryCellDays}`}>{filteredPresentDays}</td>
+                      <td className={`${styles.summaryCell} ${styles.summaryCellTime}`}>
+                        {formatMinutes(filteredTotalMinutes)}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {managerData.timesheet.length === 0 && (
                     <tr>
                       <td colSpan={managerData.daysInMonth + 3} className={styles.empty}>
@@ -1309,7 +1343,7 @@ export default function AttendancePage() {
                             data-day-col
                             className={[styles.dayCol, isWeekend ? styles.weekend : '', isToday ? styles.dayColToday : ''].filter(Boolean).join(' ')}
                           >
-                            <span className={styles.dayNum}>{dayNum}</span>
+                            <span className={styles.dayNum}>{String(dayNum).padStart(2, '0')}/{String(mo).padStart(2, '0')}</span>
                             <span className={styles.dayDow}>{DOW_LABELS[dow]}</span>
                           </th>
                         );
@@ -1319,11 +1353,28 @@ export default function AttendancePage() {
                     </tr>
                   </thead>
                   <tbody>
+                    {(() => {
+                      const weekRangeForSummary = filters.week ? getWeekRanges(tsData.daysInMonth)[filters.week - 1] : null;
+                      const visibleDays = weekRangeForSummary
+                        ? row.days.filter((d) => { const n = Number(d.date.split('-')[2]); return n >= weekRangeForSummary.start && n <= weekRangeForSummary.end; })
+                        : row.days;
+                      const filteredPresentDays = visibleDays.filter((d) => d.status === 1 || d.status === 2).length;
+                      const filteredTotalMinutes = visibleDays.reduce((s, d) => s + (d.totalMinutes ?? 0), 0);
+                      return (
                     <tr>
                       <td className={styles.stickyCol}>
                         <div className={styles.empCell}>
-                          <span className={styles.empName}>{row.employee.fullName}</span>
-                          {row.employee.employeeCode && <span className={styles.empCode}>{row.employee.employeeCode}</span>}
+                          <div className={styles.empAvatarSmall}>
+                            {getAvatarSrc(row.employee.avatarUrl) ? (
+                              <img src={getAvatarSrc(row.employee.avatarUrl)!} alt="" className={styles.empAvatarImg} />
+                            ) : (
+                              <span className={styles.empAvatarFallback}>{row.employee.fullName.charAt(0).toUpperCase()}</span>
+                            )}
+                          </div>
+                          <div className={styles.empInfo}>
+                            <span className={styles.empName}>{row.employee.fullName}</span>
+                            {row.employee.employeeCode && <span className={styles.empCode}>{row.employee.employeeCode}</span>}
+                          </div>
                         </div>
                       </td>
                       {row.days.map((day) => {
@@ -1363,9 +1414,11 @@ export default function AttendancePage() {
                           </td>
                         );
                       })}
-                      <td className={styles.summaryCell}>{row.summary.presentDays + row.summary.lateDays}</td>
-                      <td className={styles.summaryCell}>{formatMinutes((row.summary.totalHours * 60) + row.summary.totalMinutes)}</td>
+                      <td className={`${styles.summaryCell} ${styles.summaryCellDays}`}>{filteredPresentDays}</td>
+                      <td className={`${styles.summaryCell} ${styles.summaryCellTime}`}>{formatMinutes(filteredTotalMinutes)}</td>
                     </tr>
+                      );
+                    })()}
                   </tbody>
                 </table>
               </div>

@@ -9,7 +9,7 @@ export const configureSecurityHeaders = (app: Application) => {
                     defaultSrc: ["'self'"],
                     styleSrc: ["'self'", "'unsafe-inline'"],
                     scriptSrc: ["'self'"],
-                    imgSrc: ["'self'", 'data:', 'https:'],
+                    imgSrc: ["'self'", 'data:', 'https:', 'http:'],
                     connectSrc: ["'self'"],
                     fontSrc: ["'self'", 'data:'],
                     objectSrc: ["'none'"],

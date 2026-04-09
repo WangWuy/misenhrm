@@ -74,9 +74,8 @@ Device.init(
     ipAddress: {
       type: DataTypes.STRING(45),
       allowNull: false,
-      validate: {
-        isIP: { msg: "Địa chỉ IP không hợp lệ" }
-      }
+      defaultValue: "0.0.0.0",
+      comment: "IP address — use 0.0.0.0 for cloud-only devices"
     },
 
     port: {

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import api from '@/lib/api';
+import { API_BASE_URL } from '@/config';
 import { useAuth } from '@/providers/AuthProvider';
 import { UserRole } from '@/types/user';
 import styles from './page.module.scss';
@@ -15,6 +16,7 @@ interface UserProfile {
   role: number;
   position: string | null;
   employeeCode: string | null;
+  avatarUrl: string | null;
 }
 
 const ROLE_LABELS: Record<number, string> = {
@@ -34,6 +36,12 @@ function formatApiError(error: unknown): string {
   return error instanceof Error ? error.message : 'Có lỗi xảy ra';
 }
 
+function getAvatarSrc(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) return null;
+  if (avatarUrl.startsWith('http')) return avatarUrl;
+  return `${API_BASE_URL}${avatarUrl}`;
+}
+
 export default function ProfilePage() {
   const { refreshUser } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -45,6 +53,12 @@ export default function ProfilePage() {
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Avatar
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarMsg, setAvatarMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState('');
@@ -65,6 +79,42 @@ export default function ProfilePage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarMsg({ type: 'error', text: 'File ảnh không được vượt quá 5MB' });
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+    setAvatarPreview(preview);
+    handleAvatarUpload(file);
+  };
+
+  const handleAvatarUpload = async (file: File) => {
+    setUploadingAvatar(true);
+    setAvatarMsg(null);
+    try {
+      const form = new FormData();
+      form.append('avatar', file);
+      const res = await api.patch('/auth/avatar', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const updated = res.data.data;
+      setProfile(updated);
+      await refreshUser();
+      setAvatarMsg({ type: 'success', text: '✅ Cập nhật ảnh đại diện thành công' });
+    } catch (error: unknown) {
+      setAvatarMsg({ type: 'error', text: formatApiError(error) });
+      setAvatarPreview(null);
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
 
   const handleProfileSave = async () => {
     const trimmedEmail = email.trim().toLowerCase();
@@ -131,10 +181,50 @@ export default function ProfilePage() {
     );
   }
 
+  const currentAvatar = avatarPreview ?? getAvatarSrc(profile?.avatarUrl);
+  const initials = (profile?.fullName || 'U').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
   return (
     <>
       <TopBar title="Thông tin cá nhân" subtitle={profile?.email} />
       <div className={styles.page}>
+        {/* Avatar Card */}
+        <div className={styles.card}>
+          <h3 className={styles.cardTitle}>🖼️ Ảnh đại diện</h3>
+
+          {avatarMsg && (
+            <div className={styles[avatarMsg.type]}>{avatarMsg.text}</div>
+          )}
+
+          <div className={styles.avatarSection}>
+            <div className={styles.avatarWrap}>
+              {currentAvatar ? (
+                <img src={currentAvatar} alt="Avatar" className={styles.avatarImg} />
+              ) : (
+                <div className={styles.avatarPlaceholder}>{initials}</div>
+              )}
+              {uploadingAvatar && <div className={styles.avatarOverlay}><div className={styles.spinner} /></div>}
+            </div>
+            <div className={styles.avatarInfo}>
+              <p className={styles.avatarHint}>Ảnh JPG, PNG, WebP. Tối đa 5MB.</p>
+              <button
+                className={styles.btnUpload}
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={uploadingAvatar}
+              >
+                {uploadingAvatar ? 'Đang tải...' : '📷 Chọn ảnh'}
+              </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className={styles.hiddenInput}
+                onChange={handleAvatarChange}
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Profile Info Card */}
         <div className={styles.card}>
           <h3 className={styles.cardTitle}>📋 Thông tin cá nhân</h3>

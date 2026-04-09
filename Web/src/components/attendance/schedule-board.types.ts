@@ -36,6 +36,7 @@ export interface ScheduleBoardEmployee {
     id: number;
     fullName: string;
     employeeCode: string | null;
+    avatarUrl: string | null;
   };
   days: ScheduleBoardDay[];
 }

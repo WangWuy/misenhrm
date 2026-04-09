@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import { employeeApi } from '@/services/attendance.service';
 import { EmployeeFormModal } from '@/components/employees/EmployeeFormModal';
+import { API_BASE_URL } from '@/config';
 import styles from './page.module.scss';
 
 interface Employee {
@@ -16,6 +17,13 @@ interface Employee {
   role: number;
   status: number;
   position: string | null;
+  avatarUrl: string | null;
+}
+
+function getAvatarSrc(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) return null;
+  if (avatarUrl.startsWith('http')) return avatarUrl;
+  return `${API_BASE_URL}${avatarUrl}`;
 }
 
 const ROLE_LABELS: Record<number, string> = { 1: 'Quản lý', 2: 'Nhân viên' };
@@ -35,6 +43,7 @@ export default function EmployeesPage() {
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<'active' | 'resigned'>('active');
 
   const fetchEmployees = useCallback(async () => {
     setLoading(true);
@@ -55,6 +64,10 @@ export default function EmployeesPage() {
     return () => clearTimeout(timer);
   }, [fetchEmployees]);
 
+  const filteredEmployees = employees.filter(
+    (emp) => activeTab === 'active' ? emp.status === 1 : emp.status === -1
+  );
+
   return (
     <>
       <TopBar
@@ -67,6 +80,22 @@ export default function EmployeesPage() {
         }
       />
       <div className={styles.page}>
+        {/* Tabs */}
+        <div className={styles.tabs}>
+          <button
+            className={`${styles.tab} ${activeTab === 'active' ? styles.active : ''}`}
+            onClick={() => setActiveTab('active')}
+          >
+            Đang làm việc ({employees.filter((e) => e.status === 1).length})
+          </button>
+          <button
+            className={`${styles.tab} ${activeTab === 'resigned' ? styles.active : ''}`}
+            onClick={() => setActiveTab('resigned')}
+          >
+            Đã nghỉ việc ({employees.filter((e) => e.status === -1).length})
+          </button>
+        </div>
+
         {/* Search */}
         <div className={styles.searchBar}>
           <span className={styles.searchIcon}>🔍</span>
@@ -102,12 +131,25 @@ export default function EmployeesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {employees.map((emp) => {
+                  {filteredEmployees.map((emp) => {
                     const st = STATUS_LABELS[emp.status] || { label: '?', class: '' };
                     return (
                       <tr key={emp.id} onClick={() => { setEditingId(emp.id); setShowForm(true); }}>
                         <td className={styles.code}>{emp.employeeCode || '--'}</td>
-                        <td className={styles.name}>{emp.fullName}</td>
+                        <td className={styles.name}>
+                          <div className={styles.nameCell}>
+                            <div className={styles.avatarSmall}>
+                              {getAvatarSrc(emp.avatarUrl) ? (
+                                <img src={getAvatarSrc(emp.avatarUrl)!} alt="" className={styles.avatarImg} />
+                              ) : (
+                                <span className={styles.avatarFallback}>
+                                  {emp.fullName.charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                            </div>
+                            {emp.fullName}
+                          </div>
+                        </td>
                         <td className={styles.email}>{emp.email}</td>
                         <td>{emp.position || '--'}</td>
                         <td className={styles.fpId}>
@@ -126,7 +168,7 @@ export default function EmployeesPage() {
                       </tr>
                     );
                   })}
-                  {employees.length === 0 && (
+                  {filteredEmployees.length === 0 && (
                     <tr>
                       <td colSpan={7} className={styles.empty}>{search ? 'Không có kết quả' : 'Không tìm thấy nhân viên nào'}</td>
                     </tr>

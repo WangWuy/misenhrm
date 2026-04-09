@@ -7,6 +7,10 @@ import { UserRole } from "../constants/permissions.constant";
 import { EmployeeService } from "../services/employee.service";
 import { OK, Err } from "../utils/response.helper";
 import { createEmployeeSchema, updateEmployeeSchema } from "../validators/employee.validator";
+import { uploadAvatar } from "../middlewares/upload.middleware";
+import { User } from "../models/user.model";
+import path from "path";
+import fs from "fs";
 
 const router = Router();
 
@@ -111,6 +115,52 @@ router.patch("/:id/resign", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), async
   } catch (error) {
     next(error);
   }
+});
+
+/**
+ * PATCH /api/employees/:id/restore
+ */
+router.patch("/:id/restore", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const employee = await EmployeeService.markActive(Number(req.params.id));
+    OK.Result(res, employee.toSafeJSON(), "Kích hoạt nhân viên thành công");
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * PATCH /api/employees/:id/avatar
+ */
+router.patch("/:id/avatar", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), (req: Request, res: Response, next: NextFunction) => {
+  uploadAvatar(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Vui lòng chọn file ảnh' });
+    }
+
+    try {
+      const user = await User.findByPk(Number(req.params.id));
+      if (!user || user.isDelete) {
+        fs.unlinkSync(req.file.path);
+        return Err.NotFound(res, "Nhân viên không tồn tại");
+      }
+
+      // Delete old avatar file if exists
+      if (user.avatarUrl) {
+        const oldPath = path.join(process.cwd(), user.avatarUrl.replace(/^\//, ''));
+        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      }
+
+      const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+      await user.update({ avatarUrl });
+      OK.Result(res, user.toSafeJSON(), "Cập nhật ảnh đại diện thành công");
+    } catch (error) {
+      next(error);
+    }
+  });
 });
 
 /**

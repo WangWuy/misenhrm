@@ -3,13 +3,14 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
-  animation: fadeIn 0.2s ease;
+  z-index: 1000;
   padding: ds.$space-4;
+  backdrop-filter: blur(2px);
+  animation: fadeIn 0.15s ease;
 }
 
 @keyframes fadeIn {
@@ -18,24 +19,22 @@
 }
 
 .modal {
-  position: relative;
   background: ds.$surface-card;
+  border: 1px solid ds.$border-default;
   border-radius: ds.$radius-xl;
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  box-shadow:
-    0 24px 64px -12px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(0, 0, 0, 0.06);
-  animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  &:focus { outline: none; }
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.2s ease;
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 .header {
@@ -46,45 +45,87 @@
   border-bottom: 1px solid ds.$border-default;
 }
 
-.title {
-  margin: 0;
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-2;
+}
+
+.headerIcon {
   font-size: ds.$font-size-lg;
-  font-weight: ds.$font-weight-bold;
+}
+
+.title {
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-semibold;
   color: ds.$text-primary;
+  margin: 0;
 }
 
 .closeBtn {
-  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-md;
   background: transparent;
-  border: none;
-  border-radius: ds.$radius-sm;
+  color: ds.$text-secondary;
   cursor: pointer;
-  color: ds.$text-tertiary;
-  transition: all ds.$transition-fast;
+  transition: all 0.15s ease;
 
   &:hover {
     background: ds.$surface-hover;
     color: ds.$text-primary;
   }
+}
 
-  svg { width: 18px; height: 18px; }
+.cloudBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: ds.$space-3;
+  padding: ds.$space-3 ds.$space-6;
+  background: rgba(ds.$brand-500, 0.06);
+  border-bottom: 1px solid ds.$border-default;
+  flex-wrap: wrap;
+}
+
+.cloudBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: ds.$space-1;
+  padding: 2px ds.$space-2;
+  background: rgba(ds.$brand-500, 0.12);
+  color: ds.$brand-700;
+  border-radius: ds.$radius-full;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-semibold;
+  white-space: nowrap;
+}
+
+.cloudHint {
+  font-size: ds.$font-size-xs;
+  color: ds.$text-secondary;
 }
 
 .body {
   padding: ds.$space-5 ds.$space-6;
+  display: flex;
+  flex-direction: column;
+  gap: ds.$space-4;
 }
 
 .error {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: ds.$space-2;
   padding: ds.$space-3 ds.$space-4;
-  background: rgba(ds.$error, 0.06);
+  background: rgba(ds.$error, 0.08);
   border: 1px solid rgba(ds.$error, 0.2);
   border-radius: ds.$radius-md;
-  color: ds.$error-text-dark;
   font-size: ds.$font-size-sm;
-  margin-bottom: ds.$space-4;
+  color: ds.$error-text-dark;
 }
 
 .formGrid {
@@ -93,63 +134,86 @@
   gap: ds.$space-4;
 }
 
-.fullWidth { grid-column: 1 / -1; }
-
 .field {
   display: flex;
   flex-direction: column;
   gap: ds.$space-1;
-}
 
-.label {
-  font-size: ds.$font-size-xs;
-  font-weight: ds.$font-weight-medium;
-  color: ds.$text-secondary;
-
-  .required {
-    color: ds.$error;
-    margin-left: 2px;
+  &.fullWidth {
+    grid-column: 1 / -1;
   }
 }
 
-.input {
-  @include ds.form-input;
+.label {
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  color: ds.$text-secondary;
 }
 
-.inputError {
-  border-color: ds.$error !important;
+.required {
+  color: ds.$error;
+}
+
+.input {
+  height: 40px;
+  padding: 0 ds.$space-3;
+  background: ds.$surface-page;
+  border: 1px solid ds.$border-default;
+  border-radius: ds.$radius-md;
+  font-size: ds.$font-size-sm;
+  color: ds.$text-primary;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  outline: none;
+
+  &::placeholder { color: ds.$text-tertiary; }
+
+  &:focus {
+    border-color: ds.$brand-500;
+    box-shadow: 0 0 0 3px rgba(ds.$brand-500, 0.12);
+  }
+
+  &.inputError {
+    border-color: ds.$error;
+    box-shadow: 0 0 0 3px rgba(ds.$error, 0.1);
+  }
 }
 
 .fieldError {
-  font-size: 11px;
-  color: ds.$error;
-  margin-top: 2px;
+  font-size: ds.$font-size-xs;
+  color: ds.$error-text-dark;
 }
 
 .footer {
   display: flex;
-  align-items: center;
   justify-content: flex-end;
-  gap: ds.$space-2;
+  gap: ds.$space-3;
   padding: ds.$space-4 ds.$space-6;
   border-top: 1px solid ds.$border-default;
 }
 
-.btnSave { @include ds.btn-primary; min-width: 120px; }
-.btnCancel { @include ds.btn-secondary; }
+.btnCancel {
+  @include ds.btn-secondary;
+  min-width: 80px;
+}
+
+.btnSave {
+  @include ds.btn-primary;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: ds.$space-2;
+}
 
 .spinner {
-  display: inline-block;
   width: 14px;
   height: 14px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
+  border-top-color: white;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
 
-@keyframes spin { to { transform: rotate(360deg); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay, .modal { animation: none; }
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

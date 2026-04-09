@@ -5,6 +5,8 @@ import { Eye, EyeOff, X } from 'lucide-react';
 import { employeeApi } from '@/services/attendance.service';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/providers/AuthProvider';
+import { API_BASE_URL } from '@/config';
+import { useToast } from '@/components/ui/Toast';
 import { PERMISSIONS } from '@/constants/permissions';
 import { UserRole } from '@/types/user';
 import styles from './EmployeeFormModal.module.scss';
@@ -37,6 +39,19 @@ interface EmployeeFormModalProps {
   onSaved: () => void;
 }
 
+interface EmployeeData {
+  id: number;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  employeeCode: string | null;
+  fingerprintId: number | null;
+  role: number;
+  status: number;
+  position: string | null;
+  avatarUrl: string | null;
+}
+
 const INITIAL_FORM: EmployeeFormData = {
   fullName: '',
   email: '',
@@ -67,10 +82,17 @@ function formatApiError(error: unknown): string {
   return error instanceof Error ? error.message : 'Có lỗi xảy ra';
 }
 
+function getAvatarSrc(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) return null;
+  if (avatarUrl.startsWith('http')) return avatarUrl;
+  return `${API_BASE_URL}${avatarUrl}`;
+}
+
 // ─── Component ───
 
 export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: EmployeeFormModalProps) {
   const { user, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [form, setForm] = useState<EmployeeFormData>(INITIAL_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<string | null>(null);
@@ -79,11 +101,20 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
   const [showPassword, setShowPassword] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
+  const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
+  const [employeeData, setEmployeeData] = useState<EmployeeData | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+
+  // Avatar state
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const isEdit = editingId !== null;
   const canEditRole = user?.role === UserRole.MANAGER;
   const canDeleteEmployee = hasPermission(PERMISSIONS.EMPLOYEES.DELETE);
+  const isResigned = employeeData?.status === -1;
 
   // Load employee data for edit mode
   useEffect(() => {
@@ -91,9 +122,12 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
       setShowPassword(false);
       setLoading(true);
       setApiError(null);
+      setAvatarPreview(null);
+      setPendingAvatarFile(null);
       employeeApi.getById(editingId)
         .then((employeeRes) => {
           const emp = employeeRes.data.data;
+          setEmployeeData(emp);
           setForm({
             fullName: emp.fullName || '',
             email: emp.email || '',
@@ -111,8 +145,11 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
     } else if (isOpen && !isEdit) {
       setShowPassword(false);
       setForm(INITIAL_FORM);
+      setEmployeeData(null);
       setErrors({});
       setApiError(null);
+      setAvatarPreview(null);
+      setPendingAvatarFile(null);
     }
   }, [isOpen, editingId, isEdit]);
 
@@ -134,6 +171,20 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
     setForm((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => ({ ...prev, [field]: undefined }));
   }, []);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('File ảnh không được vượt quá 5MB', 'error');
+      return;
+    }
+
+    setAvatarPreview(URL.createObjectURL(file));
+    setPendingAvatarFile(file);
+    if (avatarInputRef.current) avatarInputRef.current.value = '';
+  };
 
   const validate = (): boolean => {
     const errs: FieldErrors = {};
@@ -168,15 +219,33 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
     if (form.password) payload.password = form.password;
 
     try {
+      let savedId = editingId;
       if (isEdit) {
         await employeeApi.update(editingId, payload);
       } else {
-        await employeeApi.create(payload);
+        const res = await employeeApi.create(payload);
+        savedId = res.data.data?.id ?? null;
       }
+
+      // Upload avatar if selected
+      if (pendingAvatarFile && savedId) {
+        try {
+          await employeeApi.uploadAvatar(savedId, pendingAvatarFile);
+        } catch {
+          showToast('Lưu thông tin thành công nhưng không thể upload ảnh', 'error');
+          onSaved();
+          onClose();
+          return;
+        }
+      }
+
+      showToast(isEdit ? 'Cập nhật nhân viên thành công' : 'Thêm nhân viên thành công', 'success');
       onSaved();
       onClose();
     } catch (error: unknown) {
-      setApiError(formatApiError(error));
+      const msg = formatApiError(error);
+      setApiError(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -186,10 +255,13 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
     if (!editingId) return;
     try {
       await employeeApi.delete(editingId);
+      showToast('Xóa nhân viên thành công', 'success');
       onSaved();
       onClose();
     } catch (error: unknown) {
-      setApiError(formatApiError(error));
+      const msg = formatApiError(error);
+      setApiError(msg);
+      showToast(msg, 'error');
     }
   };
 
@@ -197,14 +269,34 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
     if (!editingId) return;
     try {
       await employeeApi.markResigned(editingId);
+      showToast('Đánh dấu nghỉ việc thành công', 'success');
       onSaved();
       onClose();
     } catch (error: unknown) {
-      setApiError(formatApiError(error));
+      const msg = formatApiError(error);
+      setApiError(msg);
+      showToast(msg, 'error');
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!editingId) return;
+    try {
+      await employeeApi.markActive(editingId);
+      showToast('Kích hoạt nhân viên thành công', 'success');
+      onSaved();
+      onClose();
+    } catch (error: unknown) {
+      const msg = formatApiError(error);
+      setApiError(msg);
+      showToast(msg, 'error');
     }
   };
 
   if (!isOpen) return null;
+
+  const currentAvatar = avatarPreview ?? getAvatarSrc(employeeData?.avatarUrl);
+  const initials = (form.fullName || 'NV').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   return (
     <>
@@ -245,6 +337,45 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
                 )}
 
                 <div className={styles.formGrid}>
+                  {/* ── Ảnh đại diện ── */}
+                  <div className={`${styles.sectionTitle} ${styles.firstSection}`}>Ảnh đại diện</div>
+
+                  <div className={`${styles.field} ${styles.fullWidth}`}>
+                    <div className={styles.avatarRow}>
+                      <div
+                        className={`${styles.avatarWrap} ${currentAvatar ? styles.avatarClickable : ''}`}
+                        onClick={() => currentAvatar && setLightboxOpen(true)}
+                        title={currentAvatar ? 'Xem ảnh' : undefined}
+                      >
+                        {currentAvatar ? (
+                          <img src={currentAvatar} alt="Avatar" className={styles.avatarImg} />
+                        ) : (
+                          <div className={styles.avatarPlaceholder}>{initials}</div>
+                        )}
+                      </div>
+                      <div className={styles.avatarActions}>
+                        <p className={styles.avatarHint}>Ảnh JPG, PNG, WebP. Tối đa 5MB.</p>
+                        {pendingAvatarFile && (
+                          <p className={styles.avatarPending}>📎 {pendingAvatarFile.name} — sẽ lưu khi bấm Tạo mới / Cập nhật</p>
+                        )}
+                        <button
+                          type="button"
+                          className={styles.btnChooseAvatar}
+                          onClick={() => avatarInputRef.current?.click()}
+                        >
+                          📷 Chọn ảnh
+                        </button>
+                        <input
+                          ref={avatarInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          className={styles.hiddenInput}
+                          onChange={handleAvatarChange}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   {/* ── Thông tin cơ bản ── */}
                   <div className={styles.sectionTitle}>Thông tin cơ bản</div>
 
@@ -397,12 +528,21 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
                         🗑️ Xóa
                       </button>
                     )}
-                    <button
-                      className={styles.btnResign}
-                      onClick={() => setShowResignConfirm(true)}
-                    >
-                      📤 Nghỉ việc
-                    </button>
+                    {isResigned ? (
+                      <button
+                        className={styles.btnRestore}
+                        onClick={() => setShowRestoreConfirm(true)}
+                      >
+                        ✅ Quay trở lại
+                      </button>
+                    ) : (
+                      <button
+                        className={styles.btnResign}
+                        onClick={() => setShowResignConfirm(true)}
+                      >
+                        📤 Nghỉ việc
+                      </button>
+                    )}
                   </>
                 )}
               </div>
@@ -440,9 +580,26 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
         onConfirm={handleResign}
         title="Đánh dấu nghỉ việc?"
         message="Nhân viên sẽ bị đánh dấu nghỉ việc và tạm khóa tài khoản."
-        confirmText="Xác nhận nghỉ việc"
+        confirmText="Xác nhận"
         variant="warning"
       />
+
+      <ConfirmModal
+        isOpen={showRestoreConfirm}
+        onClose={() => setShowRestoreConfirm(false)}
+        onConfirm={handleRestore}
+        title="Quay trở lại làm việc?"
+        message="Nhân viên sẽ được kích hoạt lại và có thể đăng nhập hệ thống."
+        confirmText="Quay trở lại"
+        variant="success"
+      />
+
+      {/* Lightbox */}
+      {lightboxOpen && currentAvatar && (
+        <div className={styles.lightboxOverlay} onClick={() => setLightboxOpen(false)}>
+          <img src={currentAvatar} alt="Avatar" className={styles.lightboxImg} onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
     </>
   );
 }

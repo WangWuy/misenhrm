@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import path from "path";
 import { getCorsOptions } from "./config/cors.config";
 import { configureSecurityHeaders } from "./config/security.config";
 import { apiLimiter } from "./middlewares/rate-limit.middleware";
@@ -39,6 +40,14 @@ configureSecurityHeaders(app);
 // ============================================
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+// ============================================
+// 3b. Static Files (uploads)
+// ============================================
+app.use('/uploads', (_req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+}, express.static(path.join(process.cwd(), 'uploads')));
 
 // ============================================
 // 4. Rate Limiting

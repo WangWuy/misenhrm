@@ -6,8 +6,11 @@ import { loginSchema, refreshTokenSchema, updateProfileSchema } from '../validat
 import { AuthService } from '../services/auth.service';
 import { User } from '../models/user.model';
 import { OK } from '../utils/response.helper';
+import { uploadAvatar } from '../middlewares/upload.middleware';
 import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
+import path from 'path';
+import fs from 'fs';
 
 const router = Router();
 
@@ -143,6 +146,42 @@ router.put('/change-password', requireAuth, async (req: Request, res: Response, 
     } catch (error) {
         next(error);
     }
+});
+
+/**
+ * PATCH /api/auth/avatar
+ * Upload avatar for current user
+ */
+router.patch('/avatar', requireAuth, (req: Request, res: Response, next: NextFunction) => {
+    uploadAvatar(req, res, async (err) => {
+        if (err) {
+            return res.status(400).json({ success: false, message: err.message });
+        }
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'Vui lòng chọn file ảnh' });
+        }
+
+        try {
+            const userId = (req as any).user.id;
+            const user = await User.findByPk(userId);
+            if (!user || user.isDelete) {
+                fs.unlinkSync(req.file.path);
+                return res.status(404).json({ success: false, message: 'Tài khoản không tồn tại' });
+            }
+
+            // Delete old avatar file if exists
+            if (user.avatarUrl) {
+                const oldPath = path.join(process.cwd(), user.avatarUrl.replace(/^\//, ''));
+                if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            }
+
+            const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+            await user.update({ avatarUrl });
+            OK.Result(res, user.toSafeJSON(), 'Cập nhật ảnh đại diện thành công');
+        } catch (error) {
+            next(error);
+        }
+    });
 });
 
 export default router;

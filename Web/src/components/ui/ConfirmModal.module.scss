@@ -183,6 +183,19 @@
     }
 }
 
+.success {
+    .iconWrapper { background: rgba(ds.$success, 0.1); }
+    .icon { color: ds.$success; }
+    .confirmButton {
+        background: ds.$success;
+        &:hover {
+            background: ds.$success-bg-dark;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px -4px rgba(ds.$success, 0.35);
+        }
+    }
+}
+
 // Reduced motion
 @media (prefers-reduced-motion: reduce) {
     .overlay, .modal, .iconWrapper {

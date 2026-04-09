@@ -3,8 +3,15 @@
 import { useState } from 'react';
 import { useAuth } from '@/providers/AuthProvider';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { API_BASE_URL } from '@/config';
 import NotificationBell from './NotificationBell';
 import styles from './TopBar.module.scss';
+
+function getAvatarSrc(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) return null;
+  if (avatarUrl.startsWith('http')) return avatarUrl;
+  return `${API_BASE_URL}${avatarUrl}`;
+}
 
 interface TopBarProps {
   title: string;
@@ -36,7 +43,7 @@ export default function TopBar({ title, subtitle, actions }: TopBarProps) {
             <div className={styles.userInfo}>
               <div className={styles.avatar}>
                 {user.avatarUrl ? (
-                  <img src={user.avatarUrl} alt={user.fullName || ''} className={styles.avatarImg} />
+                  <img src={getAvatarSrc(user.avatarUrl)!} alt={user.fullName || ''} className={styles.avatarImg} />
                 ) : (
                   <span className={styles.avatarFallback}>
                     {(user.fullName || user.email || '?').charAt(0).toUpperCase()}

@@ -2,7 +2,7 @@ import { Op } from "sequelize";
 import { AttendanceRecord, AttendanceStatus } from "../models/attendance-record.model";
 import { AttendanceLog } from "../models/attendance-log.model";
 import { EmployeeShiftAssignment } from "../models/employee-shift-assignment.model";
-import { User } from "../models/user.model";
+import { User, UserStatus } from "../models/user.model";
 import { Device } from "../models/device.model";
 import { WorkSchedule } from "../models/work-schedule.model";
 import { AttendanceRecordCalculator } from "./attendance-record-calculator.service";
@@ -22,6 +22,7 @@ interface DaySummaryEmployee {
   id: number;
   fullName: string;
   employeeCode: string | null;
+  avatarUrl: string | null;
   checkIn: Date | null;
   checkOut: Date | null;
   status: AttendanceStatus;
@@ -52,6 +53,7 @@ interface BoardEmployee extends EmployeeTimeline {
   id: number;
   fullName: string;
   employeeCode: string | null;
+  avatarUrl: string | null;
 }
 
 interface ResolvedScheduleDay {
@@ -133,11 +135,12 @@ export class AttendanceService {
     return User.findAll({
       where: {
         isDelete: false,
+        status: UserStatus.ACTIVE,
         ...nameWhere,
         ...roleWhere,
         ...this.buildEmploymentOverlapWhere(startDate, endDate),
       },
-      attributes: ["id", "fullName", "employeeCode", "hireDate", "resignDate"],
+      attributes: ["id", "fullName", "employeeCode", "avatarUrl", "hireDate", "resignDate"],
       order: [["fullName", "ASC"]],
     }) as Promise<BoardEmployee[]>;
   }
@@ -192,7 +195,7 @@ export class AttendanceService {
     const endDate = new Date(year, m, 0).toISOString().split("T")[0];
     const employee = await User.findOne({
       where: { id: userId, isDelete: false },
-      attributes: ["id", "fullName", "employeeCode", "hireDate", "resignDate"],
+      attributes: ["id", "fullName", "employeeCode", "avatarUrl", "hireDate", "resignDate"],
     });
 
     const records = await AttendanceRecord.findAll({
@@ -514,6 +517,7 @@ export class AttendanceService {
           id: employee.id,
           fullName: employee.fullName,
           employeeCode: employee.employeeCode,
+          avatarUrl: employee.avatarUrl ?? null,
         },
         days,
         summary: {
@@ -663,6 +667,7 @@ export class AttendanceService {
           id: employee.id,
           fullName: employee.fullName,
           employeeCode: employee.employeeCode,
+          avatarUrl: employee.avatarUrl ?? null,
         },
         days,
       };
@@ -684,10 +689,11 @@ export class AttendanceService {
     const activeEmployees = await User.findAll({
       where: {
         isDelete: false,
+        status: UserStatus.ACTIVE,
         ...roleWhere,
         ...this.buildEmploymentOverlapWhere(date, date),
       },
-      attributes: ["id", "fullName", "employeeCode"],
+      attributes: ["id", "fullName", "employeeCode", "avatarUrl"],
     });
 
     const dayRecords = await AttendanceRecord.findAll({
@@ -704,6 +710,7 @@ export class AttendanceService {
         id: emp.id,
         fullName: emp.fullName,
         employeeCode: emp.employeeCode ?? null,
+        avatarUrl: (emp as any).avatarUrl ?? null,
         checkIn: record?.checkIn ?? null,
         checkOut: record?.checkOut ?? null,
         status: record?.status ?? AttendanceStatus.ABSENT,
@@ -732,7 +739,7 @@ export class AttendanceService {
 
     const employee = await User.findOne({
       where: { id: userId, isDelete: false },
-      attributes: ["id", "fullName", "employeeCode", "hireDate", "resignDate"],
+      attributes: ["id", "fullName", "employeeCode", "avatarUrl", "hireDate", "resignDate"],
     });
     if (!employee) throw new NotFoundError("Không tìm thấy nhân viên");
 
@@ -780,7 +787,7 @@ export class AttendanceService {
     return {
       month,
       daysInMonth,
-      timesheet: [{ employee: { id: employee.id, fullName: employee.fullName, employeeCode: employee.employeeCode }, days }],
+      timesheet: [{ employee: { id: employee.id, fullName: employee.fullName, employeeCode: employee.employeeCode, avatarUrl: (employee as any).avatarUrl ?? null }, days }],
     };
   }
 
@@ -790,6 +797,7 @@ export class AttendanceService {
     const activeEmployees = await User.findAll({
       where: {
         isDelete: false,
+        status: UserStatus.ACTIVE,
         ...this.buildEmploymentOverlapWhere(today, today),
       },
       attributes: ["id", "fullName"],

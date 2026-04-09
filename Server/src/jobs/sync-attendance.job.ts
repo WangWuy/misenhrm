@@ -1,6 +1,11 @@
 import cron from "node-cron";
 import { UserRole } from "../constants/permissions.constant";
 import { AttendanceSyncService } from "../services/attendance-sync.service";
+import { DeviceService } from "../services/device.service";
+import { NotificationService } from "../services/notification.service";
+import { NotificationType } from "../models/notification.model";
+import { Device, DeviceStatus } from "../models/device.model";
+import { User, UserStatus } from "../models/user.model";
 import logger from "../utils/logger";
 import { getSocketInstance } from "./socket-registry";
 
@@ -25,6 +30,10 @@ const syncStatus: SyncStatus = {
   lastError: null,
   backfillRange: null,
 };
+
+// Track offline alert timestamps per device (in-memory rate limit)
+const deviceAlertSentAt = new Map<number, number>();
+const ALERT_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes
 
 export function getSyncStatus(): SyncStatus & { nextRun: string } {
   return {
@@ -105,7 +114,7 @@ async function runSync(isRetry = false): Promise<void> {
       }
     }
 
-    // 2. Direct device sync
+    // 2. Direct device sync (cloud-only mode — skips direct TCP)
     try {
       const results = await AttendanceSyncService.syncAllDevices();
       totalDeviceSynced = results.reduce((sum, r) => sum + r.synced, 0);
@@ -115,6 +124,55 @@ async function runSync(isRetry = false): Promise<void> {
       }
     } catch {
       // Direct sync not available
+    }
+
+    // 2b. Check device status + send offline alerts
+    try {
+      await DeviceService.checkAllDeviceStatus();
+      const devices = await Device.findAll({ where: { isDelete: false } });
+      const offlineDevices = devices.filter((d) => d.status === DeviceStatus.OFFLINE);
+
+      if (offlineDevices.length > 0) {
+        const now = Date.now();
+        const managers = await User.findAll({
+          where: { role: UserRole.MANAGER, status: UserStatus.ACTIVE, isDelete: false },
+          attributes: ["id"],
+        });
+        const managerIds = managers.map((m) => m.id);
+        const io = getSocketInstance();
+
+        for (const dev of offlineDevices) {
+          const lastAlert = deviceAlertSentAt.get(dev.id) || 0;
+          if (now - lastAlert < ALERT_COOLDOWN_MS) continue; // rate limit
+
+          deviceAlertSentAt.set(dev.id, now);
+
+          // Create DB notifications for all managers
+          for (const userId of managerIds) {
+            await NotificationService.create({
+              userId,
+              type: NotificationType.DEVICE_OFFLINE,
+              title: `Thiết bị mất kết nối`,
+              message: `Thiết bị "${dev.name}" (${dev.serialNumber}) không phản hồi từ YunAtt Cloud.`,
+              metadata: { deviceId: dev.id, deviceName: dev.name, serialNumber: dev.serialNumber },
+            });
+          }
+
+          // Emit real-time socket event
+          if (io) {
+            io.to(`role:${UserRole.MANAGER}`).emit("device:offline", {
+              deviceId: dev.id,
+              deviceName: dev.name,
+              serialNumber: dev.serialNumber,
+              timestamp: new Date().toISOString(),
+            });
+          }
+
+          logger.warn(`${label} Offline alert sent for device: ${dev.name} (${dev.serialNumber})`);
+        }
+      }
+    } catch (alertError) {
+      logger.error(`${label} Failed to check device status / send alerts`, { error: alertError });
     }
 
     // 3. Process today's logs

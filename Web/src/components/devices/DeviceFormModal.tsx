@@ -5,11 +5,23 @@ import { X } from 'lucide-react';
 import { deviceApi } from '@/services/attendance.service';
 import styles from './DeviceFormModal.module.scss';
 
-interface DeviceFormData {
+// =====================================================
+// TYPES
+// =====================================================
+
+interface Device {
+  id: number;
   name: string;
   serialNumber: string;
   ipAddress: string;
-  port: string;
+  port: number;
+  model: string | null;
+  location: string | null;
+}
+
+interface DeviceFormData {
+  name: string;
+  serialNumber: string;
   model: string;
   location: string;
 }
@@ -18,14 +30,13 @@ interface DeviceFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved: () => void;
+  device?: Device | null; // Edit mode when provided
 }
 
 const INITIAL_FORM: DeviceFormData = {
   name: '',
   serialNumber: '',
-  ipAddress: '0.0.0.0',
-  port: '1',
-  model: '',
+  model: 'Cloud Sync',
   location: '',
 };
 
@@ -38,11 +49,15 @@ function formatApiError(error: unknown): string {
   ) {
     return (error as { response?: { data?: { message?: string } } }).response!.data!.message!;
   }
-
   return error instanceof Error ? error.message : 'Có lỗi xảy ra';
 }
 
-export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalProps) {
+// =====================================================
+// COMPONENT
+// =====================================================
+
+export function DeviceFormModal({ isOpen, onClose, onSaved, device }: DeviceFormModalProps) {
+  const isEdit = !!device;
   const [form, setForm] = useState<DeviceFormData>(INITIAL_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
@@ -51,17 +66,19 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
 
   useEffect(() => {
     if (isOpen) {
-      setForm(INITIAL_FORM);
+      setForm(
+        device
+          ? { name: device.name, serialNumber: device.serialNumber, model: device.model || 'Cloud Sync', location: device.location || '' }
+          : INITIAL_FORM
+      );
       setErrors({});
       setApiError(null);
       modalRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, device]);
 
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose();
-    };
+    const handleEsc = (e: KeyboardEvent) => { if (e.key === 'Escape' && isOpen) onClose(); };
     document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
   }, [isOpen, onClose]);
@@ -85,14 +102,19 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
     setApiError(null);
 
     try {
-      await deviceApi.create({
+      const payload = {
         name: form.name.trim(),
         serialNumber: form.serialNumber.trim(),
-        ipAddress: form.ipAddress.trim() || '0.0.0.0',
-        port: Number(form.port) || 1,
-        model: form.model.trim() || null,
+        model: form.model.trim() || 'Cloud Sync',
         location: form.location.trim() || null,
-      });
+      };
+
+      if (isEdit) {
+        await deviceApi.update(device!.id, payload);
+      } else {
+        await deviceApi.create({ ...payload, ipAddress: '0.0.0.0', port: 1 });
+      }
+
       onSaved();
       onClose();
     } catch (error: unknown) {
@@ -112,13 +134,26 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
         onClick={(e) => e.stopPropagation()}
         tabIndex={-1}
       >
+        {/* Header */}
         <div className={styles.header}>
-          <h2 className={styles.title}>Thêm thiết bị mới</h2>
+          <div className={styles.headerLeft}>
+            <span className={styles.headerIcon}>{isEdit ? '✏️' : '📡'}</span>
+            <h2 className={styles.title}>
+              {isEdit ? 'Chỉnh sửa thiết bị' : 'Thêm thiết bị mới'}
+            </h2>
+          </div>
           <button onClick={onClose} className={styles.closeBtn} aria-label="Đóng">
-            <X />
+            <X size={18} />
           </button>
         </div>
 
+        {/* Cloud-only badge */}
+        <div className={styles.cloudBadgeRow}>
+          <span className={styles.cloudBadge}>☁️ YunAtt Cloud Mode</span>
+          <span className={styles.cloudHint}>Serial number phải trùng với thiết bị trên cloud</span>
+        </div>
+
+        {/* Body */}
         <div className={styles.body}>
           {apiError && (
             <div className={styles.error}>
@@ -127,6 +162,7 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
           )}
 
           <div className={styles.formGrid}>
+            {/* Name */}
             <div className={`${styles.field} ${styles.fullWidth}`}>
               <label className={styles.label}>
                 Tên thiết bị <span className={styles.required}>*</span>
@@ -142,6 +178,7 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
               {errors.name && <span className={styles.fieldError}>{errors.name}</span>}
             </div>
 
+            {/* Serial Number */}
             <div className={styles.field}>
               <label className={styles.label}>
                 Serial Number <span className={styles.required}>*</span>
@@ -156,6 +193,7 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
               {errors.serialNumber && <span className={styles.fieldError}>{errors.serialNumber}</span>}
             </div>
 
+            {/* Model */}
             <div className={styles.field}>
               <label className={styles.label}>Model</label>
               <input
@@ -167,28 +205,7 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
               />
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.label}>IP Address</label>
-              <input
-                type="text"
-                className={styles.input}
-                value={form.ipAddress}
-                onChange={(e) => updateField('ipAddress', e.target.value)}
-                placeholder="0.0.0.0"
-              />
-            </div>
-
-            <div className={styles.field}>
-              <label className={styles.label}>Port</label>
-              <input
-                type="number"
-                className={styles.input}
-                value={form.port}
-                onChange={(e) => updateField('port', e.target.value)}
-                min={1}
-              />
-            </div>
-
+            {/* Location */}
             <div className={`${styles.field} ${styles.fullWidth}`}>
               <label className={styles.label}>Vị trí</label>
               <input
@@ -202,13 +219,14 @@ export function DeviceFormModal({ isOpen, onClose, onSaved }: DeviceFormModalPro
           </div>
         </div>
 
+        {/* Footer */}
         <div className={styles.footer}>
           <button className={styles.btnCancel} onClick={onClose}>Hủy</button>
           <button className={styles.btnSave} onClick={handleSubmit} disabled={saving}>
             {saving ? (
               <><span className={styles.spinner} /> Đang lưu...</>
             ) : (
-              '➕ Thêm thiết bị'
+              isEdit ? '💾 Cập nhật' : '➕ Thêm thiết bị'
             )}
           </button>
         </div>

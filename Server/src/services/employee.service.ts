@@ -135,4 +135,13 @@ export class EmployeeService {
     });
   }
 
+  static async markActive(id: number) {
+    const user = await User.findByPk(id);
+    if (!user) throw new Error("Nhân viên không tồn tại");
+    return user.update({
+      status: UserStatus.ACTIVE,
+      resignDate: null,
+    });
+  }
+
 }

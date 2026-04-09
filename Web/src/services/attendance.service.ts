@@ -39,16 +39,24 @@ export const employeeApi = {
   getById: (id: number) => api.get(`/employees/${id}`),
   create: (data: Record<string, unknown>) => api.post('/employees', data),
   update: (id: number, data: Record<string, unknown>) => api.put(`/employees/${id}`, data),
+  uploadAvatar: (id: number, file: File) => {
+    const form = new FormData();
+    form.append('avatar', file);
+    return api.patch(`/employees/${id}/avatar`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
   assignFingerprint: (id: number, fingerprintId: number) => api.patch(`/employees/${id}/fingerprint`, { fingerprintId }),
   markResigned: (id: number) => api.patch(`/employees/${id}/resign`),
+  markActive: (id: number) => api.patch(`/employees/${id}/restore`),
   delete: (id: number) => api.delete(`/employees/${id}`),
 };
 
 export const deviceApi = {
   getAll: () => api.get('/devices'),
   create: (data: Record<string, unknown>) => api.post('/devices', data),
+  update: (id: number, data: Record<string, unknown>) => api.put(`/devices/${id}`, data),
+  getStats: (id: number) => api.get(`/devices/${id}/stats`),
   ping: (id: number) => api.post(`/devices/${id}/ping`),
-  sync: (id: number) => api.post(`/devices/${id}/sync`),
+  sync: (id: number, date?: string) => api.post(`/devices/${id}/sync${date ? `?date=${date}` : ''}`),
   checkStatus: () => api.post('/devices/check-status'),
   delete: (id: number) => api.delete(`/devices/${id}`),
 };
