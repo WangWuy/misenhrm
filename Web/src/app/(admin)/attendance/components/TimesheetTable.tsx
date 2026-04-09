@@ -19,7 +19,7 @@ interface Props {
   isViewingCurrentMonth: boolean;
   todayDayNum: number | null;
   scrollHandlers: {
-    ref: React.RefObject<HTMLDivElement>;
+    ref: React.RefObject<HTMLDivElement | null>;
     onMouseDown: (e: React.MouseEvent) => void;
     onMouseLeave: () => void;
     onMouseUp: () => void;
