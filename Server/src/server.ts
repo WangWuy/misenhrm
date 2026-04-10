@@ -109,7 +109,7 @@ const startServer = async () => {
     startFinalizeWorkingJob();
 
     // 7. Start server
-    httpServer.listen(PORT, () => {
+    httpServer.listen(PORT as number, "0.0.0.0", () => {
       logger.info(`Server running on port ${PORT}`);
       logger.info(`Environment: ${process.env.NODE_ENV || "development"}`);
 
