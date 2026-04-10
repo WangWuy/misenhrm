@@ -50,8 +50,17 @@ wait_healthy() {
   log "Waiting for $container to be healthy..."
 
   while [ $elapsed -lt $HEALTH_TIMEOUT ]; do
+    # First check if container is still running
+    local running
+    running=$(docker inspect --format='{{.State.Running}}' "$container" 2>/dev/null || echo "false")
+    if [ "$running" = "false" ]; then
+      log "Container $container is NOT running! Logs:"
+      docker logs --tail 50 "$container" 2>&1 || true
+      fail "$container exited/crashed during startup"
+    fi
+
     local status
-    status=$(docker inspect --format='{{.State.Health.Status}}' "$container" 2>/dev/null || echo "not_found")
+    status=$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}' "$container" 2>/dev/null || echo "not_found")
 
     case $status in
       healthy)
@@ -60,8 +69,10 @@ wait_healthy() {
         ;;
       unhealthy)
         if [ $elapsed -ge $min_wait ]; then
-          # Show last health check log for debugging
-          log "Last health check output:"
+          log "Container logs (last 50 lines):"
+          docker logs --tail 50 "$container" 2>&1 || true
+          echo ""
+          log "Health check log:"
           docker inspect --format='{{range .State.Health.Log}}{{.Output}}{{end}}' "$container" 2>/dev/null | tail -5 || true
           fail "$container is unhealthy after ${elapsed}s"
         fi
@@ -76,6 +87,8 @@ wait_healthy() {
     esac
   done
 
+  log "Container logs (last 50 lines):"
+  docker logs --tail 50 "$container" 2>&1 || true
   fail "$container health check timed out after ${HEALTH_TIMEOUT}s"
 }
 
