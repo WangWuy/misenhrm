@@ -45,6 +45,7 @@ wait_healthy() {
   local service=$1
   local container="misenhr-$service"
   local elapsed=0
+  local min_wait=60  # Don't treat 'unhealthy' as fatal until this many seconds
 
   log "Waiting for $container to be healthy..."
 
@@ -58,7 +59,15 @@ wait_healthy() {
         return 0
         ;;
       unhealthy)
-        fail "$container is unhealthy after ${elapsed}s"
+        if [ $elapsed -ge $min_wait ]; then
+          # Show last health check log for debugging
+          log "Last health check output:"
+          docker inspect --format='{{range .State.Health.Log}}{{.Output}}{{end}}' "$container" 2>/dev/null | tail -5 || true
+          fail "$container is unhealthy after ${elapsed}s"
+        fi
+        # Before min_wait, treat unhealthy as still starting
+        sleep $HEALTH_INTERVAL
+        elapsed=$((elapsed + HEALTH_INTERVAL))
         ;;
       *)
         sleep $HEALTH_INTERVAL

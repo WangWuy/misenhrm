@@ -13,10 +13,24 @@ import { ensureEmployeeShiftAssignmentSchema } from "./bootstrap/employee-shift-
 
 const PORT = process.env.PORT || 3000;
 
+// Retry wrapper for database connection (Docker containers may start before DB is ready)
+const retryConnect = async (maxRetries = 10, delayMs = 3000): Promise<void> => {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      await connectDatabase();
+      return;
+    } catch (error) {
+      if (attempt === maxRetries) throw error;
+      console.log(`[Database] Connection attempt ${attempt}/${maxRetries} failed, retrying in ${delayMs / 1000}s...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+};
+
 const startServer = async () => {
   try {
-    // 1. Connect to database
-    await connectDatabase();
+    // 1. Connect to database (with retry for Docker startup ordering)
+    await retryConnect();
 
     // 2. Sync schema (alter in dev — creates/updates tables without dropping)
     await sequelize.sync({ alter: process.env.NODE_ENV !== "production" });
