@@ -152,9 +152,9 @@ export default function AttendancePage() {
   ), [handleQuickNav, quickNavState]);
 
   // — Data fetchers —
-  const fetchAttendance = useCallback(async () => {
+  const fetchAttendance = useCallback(async (silent = false) => {
     if (filters.dateView || filters.todayAnomaly) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
     try {
       if (canViewAll) {
@@ -169,7 +169,7 @@ export default function AttendancePage() {
     } catch (e) {
       setError(formatError(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [canViewAll, month, debouncedName, filters.statuses, filters.role, filters.dateView, filters.todayAnomaly]);
 
@@ -233,7 +233,7 @@ export default function AttendancePage() {
   }, [fetchAttendance]);
 
   useAttendanceRefresh(() => {
-    void fetchAttendance();
+    void fetchAttendance(true);
   }, canViewAll || !!personalData?.employee?.id);
 
   // — Handlers —
@@ -244,7 +244,7 @@ export default function AttendancePage() {
     if (syncMsgTimer.current) clearTimeout(syncMsgTimer.current);
     try {
       await attendanceApi.syncAll();
-      await fetchAttendance();
+      await fetchAttendance(true);
       setSyncMessage({ ok: true, text: '✅ Đồng bộ thành công' });
     } catch (e) {
       const msg = formatError(e);
@@ -456,7 +456,7 @@ export default function AttendancePage() {
         date={selectedCell?.date ?? ''}
         dayData={selectedCell?.dayData ?? null}
         canEdit={canManage}
-        onSaved={fetchAttendance}
+        onSaved={() => fetchAttendance(true)}
         onClose={() => setSelectedCell(null)}
       />
     </>
