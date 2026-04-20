@@ -27,7 +27,7 @@ interface Props {
   };
   quickNavSlot?: ReactNode;
   onCellClick?: (params: { employeeId: number; employeeName: string; date: string; dayData: import('../attendance.types').TimesheetDay }) => void;
-  onShiftLinkClick?: (employeeId: number) => void;
+
   title?: string;
 }
 
@@ -40,7 +40,7 @@ export function TimesheetTable({
   scrollHandlers,
   quickNavSlot,
   onCellClick,
-  onShiftLinkClick,
+
   title = 'Bảng công theo tháng',
 }: Props) {
   const weekRanges = getWeekRanges(data.daysInMonth);
@@ -110,18 +110,8 @@ export function TimesheetTable({
                       </div>
                       <div className={styles.empInfo}>
                         <span className={styles.empName}>{row.employee.fullName}</span>
-                        {row.employee.employeeCode && <span className={styles.empCode}>{row.employee.employeeCode}</span>}
                       </div>
-                      {onShiftLinkClick && (
-                        <button
-                          id={`btn-shifts-${row.employee.id}`}
-                          className={styles.btnShiftLink}
-                          onClick={(e) => { e.stopPropagation(); onShiftLinkClick(row.employee.id); }}
-                          title="Xem / xếp ca"
-                        >
-                          📅
-                        </button>
-                      )}
+
                     </div>
                   </td>
 

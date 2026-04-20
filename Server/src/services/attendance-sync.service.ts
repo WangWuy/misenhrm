@@ -8,9 +8,6 @@ import { User } from "../models/user.model";
 import { DeviceService } from "./device.service";
 import { YunAttCloudService } from "./yunatt-cloud.service";
 import { AttendanceRecordCalculator } from "./attendance-record-calculator.service";
-import { EmployeeShiftAssignmentService } from "./employee-shift-assignment.service";
-import { EmployeeShiftAssignment } from "../models/employee-shift-assignment.model";
-import { WorkSchedule } from "../models/work-schedule.model";
 import logger from "../utils/logger";
 
 // =====================================================
@@ -63,7 +60,7 @@ export class AttendanceSyncService {
 
   /**
    * Pull attendance logs from a specific device and save to DB
-   * Deduplicates by (fingerprintId + deviceId + timestamp)
+   * Deduplicates by (faceId + deviceId + timestamp)
    */
   static async syncDevice(deviceId: number): Promise<number> {
     const device = await Device.findByPk(deviceId);
@@ -138,12 +135,12 @@ export class AttendanceSyncService {
         continue;
       }
 
-      // Map staffNo → fingerprintId
-      const fingerprintId = parseInt(record.staffNo, 10) || record.id;
+      // Map staffNo → faceId
+      const faceId = parseInt(record.staffNo, 10) || record.id;
 
       try {
         await AttendanceLog.create({
-          fingerprintId,
+          faceId,
           deviceId: device.id,
           timestamp,
           type: record.verifyType || 0,
@@ -175,11 +172,13 @@ export class AttendanceSyncService {
 
   /**
    * Process raw AttendanceLogs into AttendanceRecords for a given date
-   * Logic: Group by fingerprintId → first scan = checkIn, last scan = checkOut
+   * Logic: Group by faceId → first scan = checkIn, last scan = checkOut
    */
   static async processLogsForDate(date: string): Promise<ProcessLogsResult> {
-    const startOfDay = new Date(`${date}T00:00:00`);
-    const endOfDay = new Date(`${date}T23:59:59`);
+    // Use explicit +07:00 boundaries, applying 06:00 AM cutoff for night shifts
+    const startOfDay = new Date(`${date}T06:00:00+07:00`);
+    const nextDate = new Date(new Date(date).getTime() + 24 * 3600 * 1000).toISOString().split('T')[0];
+    const endOfDay = new Date(`${nextDate}T05:59:59+07:00`);
 
     // Get all raw logs for the date
     const logs = await AttendanceLog.findAll({
@@ -191,11 +190,11 @@ export class AttendanceSyncService {
 
     if (!logs.length) return { processedCount: 0, affectedUserIds: [] };
 
-    // Map fingerprintId → userId
-    const fingerprintIds = [...new Set(logs.map((l) => l.fingerprintId))];
+    // Map faceId → userId
+    const faceIds = [...new Set(logs.map((l) => l.faceId))];
     const users = await User.findAll({
       where: {
-        fingerprintId: { [Op.in]: fingerprintIds },
+        faceId: { [Op.in]: faceIds },
         isDelete: false,
       },
     });
@@ -204,18 +203,17 @@ export class AttendanceSyncService {
     const userById = new Map<number, User>();
     for (const user of users) {
       userById.set(user.id, user);
-      if (user.fingerprintId) {
-        fpToUser.set(user.fingerprintId, user.id);
+      if (user.faceId) {
+        fpToUser.set(user.faceId, user.id);
       }
     }
 
-    // Get default schedule for fallback (resolved per-user below)
-    // Map fingerprintId → userId
+
     const grouped = new Map<number, typeof logs>();
     for (const log of logs) {
-      const existing = grouped.get(log.fingerprintId) || [];
+      const existing = grouped.get(log.faceId) || [];
       existing.push(log);
-      grouped.set(log.fingerprintId, existing);
+      grouped.set(log.faceId, existing);
     }
 
     const existingRecords = await AttendanceRecord.findAll({
@@ -232,65 +230,54 @@ export class AttendanceSyncService {
     for (const [fpId, userLogs] of grouped) {
       const userId = fpToUser.get(fpId);
       if (!userId) {
-        logger.warn(`No user mapped to fingerprintId ${fpId}, skipping`);
+        logger.warn(`No user mapped to faceId ${fpId}, skipping`);
         continue;
       }
 
       const user = userById.get(userId);
       if (!user || !this.isWithinEmploymentDate(date, user)) {
-        logger.debug(`Skipping fingerprintId ${fpId} on ${date} because user is outside employment window`);
-        continue;
-      }
-
-      // Resolve per-user schedule (falls back to default if no assignment)
-      let schedule;
-      try {
-        schedule = await EmployeeShiftAssignmentService.resolveSchedule(userId, date);
-      } catch {
-        logger.warn(`No schedule (default or assigned) for user ${userId} on ${date}, skipping`);
+        logger.debug(`Skipping faceId ${fpId} on ${date} because user is outside employment window`);
         continue;
       }
 
       const existingRecord = existingByUserId.get(userId);
-      if (schedule.assignmentType === "off") {
-        const hasChanged =
-          !existingRecord ||
-          existingRecord.checkIn !== null ||
-          existingRecord.checkOut !== null ||
-          existingRecord.totalMinutes !== null ||
-          existingRecord.lunchDeducted !== false ||
-          existingRecord.status !== AttendanceStatus.DAY_OFF ||
-          existingRecord.autoGenerated !== true;
 
-        if (!hasChanged) {
-          continue;
+      // Guard: Protect manually edited records
+      if (existingRecord && !existingRecord.autoGenerated) {
+        // If checkOut is missing, fill it from the latest cloud log
+        if (!existingRecord.checkOut && existingRecord.checkIn) {
+          const lastLog = userLogs[userLogs.length - 1]; // already sorted ASC
+          const lastLogTime = new Date(lastLog.timestamp);
+          const checkInTime = new Date(existingRecord.checkIn);
+
+          // Only assign if the last log is AFTER the manual checkIn
+          if (lastLogTime.getTime() > checkInTime.getTime()) {
+            const totalMinutes = Math.max(0, Math.floor(
+              (lastLogTime.getTime() - checkInTime.getTime()) / 60000
+            ));
+            await existingRecord.update({
+              checkOut: lastLogTime,
+              totalMinutes,
+              lunchDeducted: false,
+              status: AttendanceStatus.PRESENT,
+            });
+            processedCount++;
+            affectedUserIds.add(userId);
+            logger.info(`Filled checkOut for userId ${userId} on ${date} from cloud log: ${lastLogTime.toISOString()}`);
+          }
         }
-
-        await AttendanceRecord.upsert({
-          userId,
-          date,
-          checkIn: null,
-          checkOut: null,
-          totalMinutes: null,
-          lunchDeducted: false,
-          status: AttendanceStatus.DAY_OFF,
-          autoGenerated: true,
-        });
-
-        processedCount++;
-        affectedUserIds.add(userId);
+        logger.debug(`Skipping userId ${userId} on ${date} — manually edited record (checkIn preserved)`);
         continue;
       }
 
-      const processed = AttendanceRecordCalculator.calculateFromLogs(date, userLogs, schedule);
+      const processed = AttendanceRecordCalculator.calculateFromLogs(date, userLogs);
       const hasChanged =
         !existingRecord ||
         String(existingRecord.checkIn || "") !== String(processed.checkIn || "") ||
         String(existingRecord.checkOut || "") !== String(processed.checkOut || "") ||
         existingRecord.totalMinutes !== processed.totalMinutes ||
         existingRecord.lunchDeducted !== processed.lunchDeducted ||
-        existingRecord.status !== processed.status ||
-        existingRecord.autoGenerated !== true;
+        existingRecord.status !== processed.status;
 
       if (!hasChanged) {
         continue;
@@ -318,65 +305,9 @@ export class AttendanceSyncService {
   }
 
   /**
-   * Kiểm tra lại các record MISSING_CHECKOUT của hôm nay:
-   * nếu ca chưa kết thúc → chuyển sang WORKING.
-   * Chạy sau mỗi lần sync để fix record bị lưu sai từ lần trước.
+   * Status fixes are now handled internally by calculateStatus based on calendar date.
    */
   static async rectifyWorkingStatus(date: string): Promise<number> {
-    const now = new Date();
-    // Giờ VN = UTC+7
-    const vnNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
-
-    const missingRecords = await AttendanceRecord.findAll({
-      where: {
-        date,
-        status: AttendanceStatus.MISSING_CHECKOUT,
-        checkIn: { [Op.not]: null },
-        checkOut: null,
-      },
-    });
-
-    if (!missingRecords.length) return 0;
-
-    const userIds = missingRecords.map((r) => r.userId);
-    const shiftAssignments = await EmployeeShiftAssignment.findAll({
-      where: { userId: { [Op.in]: userIds }, date, isDelete: false },
-      include: [
-        { model: WorkSchedule, as: "workSchedule", attributes: ["id", "endTime", "checkoutGraceMinutes"] },
-      ],
-    });
-    const shiftByUser = new Map<number, EmployeeShiftAssignment>();
-    for (const s of shiftAssignments) shiftByUser.set(s.userId, s);
-
-    const defaultSchedule = await WorkSchedule.findOne({ where: { isDefault: true } });
-
-    let updated = 0;
-    for (const record of missingRecords) {
-      const shift = shiftByUser.get(record.userId);
-      let endTime: string = defaultSchedule?.endTime ?? "17:30";
-      let graceMinutes: number = defaultSchedule?.checkoutGraceMinutes ?? 15;
-
-      if (shift) {
-        if (shift.overrideEndTime) {
-          endTime = shift.overrideEndTime;
-        } else {
-          const ws = (shift as any).workSchedule as WorkSchedule | null;
-          if (ws?.endTime) endTime = ws.endTime;
-          if (ws?.checkoutGraceMinutes != null) graceMinutes = ws.checkoutGraceMinutes;
-        }
-      }
-
-      const [endH, endM] = endTime.split(":").map(Number);
-      const deadline = endH * 60 + endM + graceMinutes;
-
-      if (currentMinutes < deadline) {
-        await record.update({ status: AttendanceStatus.WORKING });
-        updated++;
-        logger.info(`[SYNC:rectify] userId=${record.userId} MISSING_CHECKOUT → WORKING (ca kết thúc ${endTime}+${graceMinutes}min)`);
-      }
-    }
-
-    return updated;
+    return 0;
   }
 }

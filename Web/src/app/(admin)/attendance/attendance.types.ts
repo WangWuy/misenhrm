@@ -7,7 +7,7 @@ export interface TimesheetDay {
 }
 
 export interface TimesheetEmployee {
-  employee: { id: number; fullName: string; employeeCode: string | null; avatarUrl: string | null };
+  employee: { id: number; fullName: string; avatarUrl: string | null };
   days: TimesheetDay[];
   summary: { presentDays: number; lateDays: number; absentDays: number; dayOffDays: number; totalHours: number; totalMinutes: number };
 }
@@ -21,7 +21,6 @@ export interface TimesheetData {
 export interface DaySummaryEmployee {
   id: number;
   fullName: string;
-  employeeCode: string | null;
   avatarUrl: string | null;
   checkIn: string | null;
   checkOut: string | null;
@@ -41,8 +40,6 @@ export interface AttendanceFilters {
   week: number | null;
   dateView: string | null;
   todayAnomaly: boolean;
-  scheduleWeek: number | null;
-  scheduleDate: string | null;
 }
 
 export interface PersonalAttendanceRecord {
@@ -58,7 +55,6 @@ export interface PersonalAttendanceData {
   employee: {
     id: number;
     fullName: string;
-    employeeCode: string | null;
     hireDate?: string | null;
     resignDate?: string | null;
   } | null;
@@ -73,5 +69,3 @@ export interface PersonalAttendanceData {
   };
 }
 
-export type ManagerViewMode = 'timesheet' | 'schedule';
-export type EmployeeViewMode = 'timesheet' | 'schedule';

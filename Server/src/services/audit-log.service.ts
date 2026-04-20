@@ -49,8 +49,8 @@ export const AuditLogService = {
             performedBy: log.performedBy,
             performer: log.performer ? {
                 id: log.performer.id,
+                username: log.performer.username,
                 fullName: log.performer.fullName,
-                email: log.performer.email,
                 avatarUrl: log.performer.avatarUrl
             } : null,
             ipAddress: log.ipAddress,
@@ -131,7 +131,7 @@ export const AuditLogService = {
     async getEntityHistory(entityType: string, entityId: number) {
         const logs = await AuditLog.findAll({
             where: { entityType, entityId },
-            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'email', 'avatarUrl'] }],
+            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'username', 'avatarUrl'] }],
             order: [['createdAt', 'DESC']],
         });
         return logs.map(log => this.formatLog(log));
@@ -140,7 +140,7 @@ export const AuditLogService = {
     async getUserActivity(userId: number, limit: number = 50) {
         const logs = await AuditLog.findAll({
             where: { performedBy: userId },
-            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'email', 'avatarUrl'] }],
+            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'username', 'avatarUrl'] }],
             order: [['createdAt', 'DESC']],
             limit,
         });
@@ -162,7 +162,7 @@ export const AuditLogService = {
         const offset = (page - 1) * limit;
         const { rows, count } = await AuditLog.findAndCountAll({
             where,
-            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'email', 'avatarUrl'] }],
+            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'username', 'avatarUrl'] }],
             order: [['createdAt', 'DESC']],
             limit,
             offset,
@@ -178,7 +178,7 @@ export const AuditLogService = {
 
     async getRecentActivity(limit: number = 10) {
         const logs = await AuditLog.findAll({
-            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'email', 'avatarUrl'] }],
+            include: [{ model: User, as: 'performer', attributes: ['id', 'fullName', 'username', 'avatarUrl'] }],
             order: [['createdAt', 'DESC']],
             limit,
         });

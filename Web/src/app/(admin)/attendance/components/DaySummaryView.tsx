@@ -58,7 +58,6 @@ export function DaySummaryView({ filters, loading, data }: Props) {
                     </div>
                     <div className={styles.empCell}>
                       <span className={styles.empName}>{emp.fullName}</span>
-                      {emp.employeeCode && <span className={styles.empCode}>{emp.employeeCode}</span>}
                     </div>
                   </div>
                   <div className={styles.dayViewTimes}>

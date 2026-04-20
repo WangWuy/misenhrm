@@ -36,6 +36,47 @@ router.get("/", checkPermission(PERMISSIONS.EMPLOYEES.VIEW), async (req: Request
 });
 
 /**
+ * GET /api/employees/deleted
+ */
+router.get("/deleted", checkPermission(PERMISSIONS.EMPLOYEES.VIEW), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { page, limit, search } = req.query;
+    const result = await EmployeeService.findAllDeleted({
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      search: search as string,
+    });
+    OK.Paginated(res, result.employees as any, result.pagination);
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * PATCH /api/employees/:id/rollback
+ */
+router.patch("/:id/rollback", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const employee = await EmployeeService.restoreDeleted(Number(req.params.id));
+    OK.Result(res, employee.toSafeJSON(), "Khôi phục nhân viên thành công");
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * DELETE /api/employees/:id/hard-delete
+ */
+router.delete("/:id/hard-delete", checkPermission(PERMISSIONS.EMPLOYEES.DELETE), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await EmployeeService.hardDelete(Number(req.params.id));
+    OK.Result(res, null, "Xóa vĩnh viễn nhân viên thành công");
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * GET /api/employees/:id
  */
 router.get("/:id", checkPermission(PERMISSIONS.EMPLOYEES.VIEW), async (req: Request, res: Response, next: NextFunction) => {
@@ -43,6 +84,18 @@ router.get("/:id", checkPermission(PERMISSIONS.EMPLOYEES.VIEW), async (req: Requ
     const employee = await EmployeeService.findById(Number(req.params.id));
     if (!employee) return Err.NotFound(res, "Nhân viên không tồn tại");
     OK.Result(res, employee);
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/employees/sync-yunatt
+ */
+router.post("/sync-yunatt", checkPermission(PERMISSIONS.EMPLOYEES.CREATE), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await EmployeeService.syncYunatt();
+    OK.Result(res, result, `Đồng bộ thành công ${result.created} nhân viên mới từ hệ thống.`);
   } catch (error) {
     next(error);
   }
@@ -92,14 +145,14 @@ router.put(
 });
 
 /**
- * PATCH /api/employees/:id/fingerprint
+ * PATCH /api/employees/:id/face-id
  */
-router.patch("/:id/fingerprint", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/:id/face-id", checkPermission(PERMISSIONS.EMPLOYEES.UPDATE), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { fingerprintId } = req.body;
-    if (!fingerprintId && fingerprintId !== 0) return Err.BadRequest(res, "fingerprintId là bắt buộc");
-    const employee = await EmployeeService.assignFingerprint(Number(req.params.id), Number(fingerprintId));
-    OK.Result(res, employee.toSafeJSON(), "Gán vân tay thành công");
+    const { faceId } = req.body;
+    if (!faceId && faceId !== 0) return Err.BadRequest(res, "faceId là bắt buộc");
+    const employee = await EmployeeService.assignFaceId(Number(req.params.id), Number(faceId));
+    OK.Result(res, employee.toSafeJSON(), "Gán Face ID thành công");
   } catch (error) {
     next(error);
   }

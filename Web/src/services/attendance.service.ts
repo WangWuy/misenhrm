@@ -3,7 +3,6 @@ import api from '@/lib/api';
 export const attendanceApi = {
   getToday: () => api.get('/attendance/today'),
   getMyAttendance: (month: string) => api.get(`/attendance/my?month=${month}`),
-  getMyScheduleBoard: (month: string) => api.get(`/attendance/my/schedule-board?month=${month}`),
   getEmployeeAttendance: (id: number, month: string) => api.get(`/attendance/employee/${id}?month=${month}`),
   getEmployeeLogs: (id: number, date: string) => api.get(`/attendance/employee/${id}/logs?date=${date}`),
   updateEmployeeRecord: (
@@ -18,12 +17,7 @@ export const attendanceApi = {
     if (filters?.role) params.set('role', String(filters.role));
     return api.get(`/attendance/timesheet?${params}`);
   },
-  getScheduleBoard: (month: string, filters?: { name?: string; role?: number }) => {
-    const params = new URLSearchParams({ month });
-    if (filters?.name?.trim()) params.set('name', filters.name.trim());
-    if (filters?.role) params.set('role', String(filters.role));
-    return api.get(`/attendance/schedule-board?${params}`);
-  },
+
   getDaySummary: (date: string, filters?: { role?: number }) => {
     const params = new URLSearchParams({ date });
     if (filters?.role) params.set('role', String(filters.role));
@@ -36,6 +30,7 @@ export const attendanceApi = {
 
 export const employeeApi = {
   getAll: (params?: Record<string, string | number>) => api.get('/employees', { params }),
+  getDeleted: (params?: Record<string, string | number>) => api.get('/employees/deleted', { params }),
   getById: (id: number) => api.get(`/employees/${id}`),
   create: (data: Record<string, unknown>) => api.post('/employees', data),
   update: (id: number, data: Record<string, unknown>) => api.put(`/employees/${id}`, data),
@@ -48,6 +43,9 @@ export const employeeApi = {
   markResigned: (id: number) => api.patch(`/employees/${id}/resign`),
   markActive: (id: number) => api.patch(`/employees/${id}/restore`),
   delete: (id: number) => api.delete(`/employees/${id}`),
+  rollback: (id: number) => api.patch(`/employees/${id}/rollback`),
+  hardDelete: (id: number) => api.delete(`/employees/${id}/hard-delete`),
+  syncYunatt: () => api.post('/employees/sync-yunatt'),
 };
 
 export const deviceApi = {
@@ -57,58 +55,6 @@ export const deviceApi = {
   getStats: (id: number) => api.get(`/devices/${id}/stats`),
   checkStatus: () => api.post('/devices/check-status'), // queries YunAtt Cloud for device status
   delete: (id: number) => api.delete(`/devices/${id}`),
-};
-
-export const workScheduleApi = {
-  getAll: () => api.get('/work-schedule'),
-  create: (data: Record<string, unknown>) => api.post('/work-schedule', data),
-  update: (id: number, data: Record<string, unknown>) => api.put(`/work-schedule/${id}`, data),
-  delete: (id: number) => api.delete(`/work-schedule/${id}`),
-};
-
-export const shiftAssignmentApi = {
-  getAssignments: (employeeId: number, start: string, end: string) =>
-    api.get(`/employees/${employeeId}/shifts?start=${start}&end=${end}`),
-  assign: (employeeId: number, data: {
-    assignmentType?: 'work' | 'off';
-    workScheduleId?: number | null;
-    date: string;
-    overrideStartTime?: string | null;
-    overrideEndTime?: string | null;
-    overrideLunchStart?: string | null;
-    overrideLunchEnd?: string | null;
-  }) =>
-    api.post(`/employees/${employeeId}/shifts`, data),
-  bulkAssign: (employeeId: number, data: {
-    assignmentType?: 'work' | 'off';
-    workScheduleId?: number | null;
-    dates: string[];
-    overrideStartTime?: string | null;
-    overrideEndTime?: string | null;
-    overrideLunchStart?: string | null;
-    overrideLunchEnd?: string | null;
-  }) =>
-    api.post(`/employees/${employeeId}/shifts/bulk`, data),
-  batch: (
-    employeeId: number,
-    data:
-      | {
-          mode: 'apply';
-          dates: string[];
-          assignmentType?: 'work' | 'off';
-          workScheduleId?: number | null;
-          overrideStartTime?: string | null;
-          overrideEndTime?: string | null;
-          overrideLunchStart?: string | null;
-          overrideLunchEnd?: string | null;
-        }
-      | {
-          mode: 'reset';
-          dates: string[];
-        }
-  ) => api.post(`/employees/${employeeId}/shifts/batch`, data),
-  remove: (employeeId: number, date: string) =>
-    api.delete(`/employees/${employeeId}/shifts/${date}`),
 };
 
 

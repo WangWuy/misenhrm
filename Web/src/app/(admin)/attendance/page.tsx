@@ -2,21 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useAuth } from '@/providers/AuthProvider';
 import TopBar from '@/components/layout/TopBar';
 import { DayDetailModal } from '@/components/attendance/DayDetailModal';
-import { ScheduleBoard } from '@/components/attendance/ScheduleBoard';
-import { ScheduleDayDraft, ScheduleDayDrawer } from '@/components/attendance/ScheduleDayDrawer';
-import { ScheduleBoardData, ScheduleBoardSelection, WorkScheduleOption } from '@/components/attendance/schedule-board.types';
-import { useAuth } from '@/providers/AuthProvider';
-import { attendanceApi, exportApi, shiftAssignmentApi, workScheduleApi } from '@/services/attendance.service';
+import { attendanceApi, exportApi } from '@/services/attendance.service';
 import { useAttendanceRefresh } from '@/hooks/useSocket';
 import { PERMISSIONS, ROLE_LABELS, UserRole } from '@/constants/permissions';
 
 import type {
   AttendanceFilters,
   DaySummaryData,
-  EmployeeViewMode,
-  ManagerViewMode,
   PersonalAttendanceData,
   TimesheetData,
   TimesheetDay,
@@ -100,21 +95,9 @@ export default function AttendancePage() {
   const syncMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedCell, setSelectedCell] = useState<{ employeeId: number; employeeName: string; date: string; dayData: TimesheetDay } | null>(null);
   const openedQueryRef = useRef<string | null>(null);
-  const [viewMode, setViewMode] = useState<ManagerViewMode>('timesheet');
-  const [employeeViewMode, setEmployeeViewMode] = useState<EmployeeViewMode>('timesheet');
-  const [filters, setFilters] = useState<AttendanceFilters>(defaultFilters);
   const [daySummaryData, setDaySummaryData] = useState<DaySummaryData | null>(null);
   const [loadingDaySummary, setLoadingDaySummary] = useState(false);
-  const [scheduleBoardData, setScheduleBoardData] = useState<ScheduleBoardData | null>(null);
-  const [scheduleLoading, setScheduleLoading] = useState(false);
-  const [employeeScheduleData, setEmployeeScheduleData] = useState<ScheduleBoardData | null>(null);
-  const [employeeScheduleLoading, setEmployeeScheduleLoading] = useState(false);
-  const [scheduleOptions, setScheduleOptions] = useState<WorkScheduleOption[]>([]);
-  const [scheduleSource, setScheduleSource] = useState<ScheduleBoardSelection | null>(null);
-  const [scheduleTargetDates, setScheduleTargetDates] = useState<Set<string>>(new Set());
-  const [scheduleCopyMode, setScheduleCopyMode] = useState(false);
-  const [scheduleSaving, setScheduleSaving] = useState(false);
-  const [scheduleFocusEmployeeId, setScheduleFocusEmployeeId] = useState<number | null>(null);
+  const [filters, setFilters] = useState<AttendanceFilters>(defaultFilters);
   const [quickNavState, setQuickNavState] = useState({ atStart: true, atEnd: true });
 
   const debouncedName = useDebounce(filters.name, 300);
@@ -122,15 +105,12 @@ export default function AttendancePage() {
   const requestedDate = searchParams.get('date');
   const requestedUserId = searchParams.get('userId') ? Number(searchParams.get('userId')) : null;
   const selectedEmployeeName = personalData?.employee?.fullName ?? 'Nhân viên';
-  const isScheduleView = viewMode === 'schedule';
-  const activeLoading = isScheduleView ? scheduleLoading : loading;
+  const activeLoading = loading;
   const todayDate = getDateOnly(new Date());
   const isViewingCurrentMonth = month === todayDate.slice(0, 7);
   const todayDayNum = isViewingCurrentMonth ? Number(todayDate.split('-')[2]) : null;
 
-  const activeFilterCount = isScheduleView
-    ? (filters.name ? 1 : 0) + (filters.role !== null ? 1 : 0) + (filters.scheduleWeek !== null ? 1 : 0) + (filters.scheduleDate ? 1 : 0)
-    : countActiveFilters(filters);
+  const activeFilterCount = countActiveFilters(filters);
 
   // — Quick nav —
   const updateQuickNavState = useCallback(() => {
@@ -162,7 +142,7 @@ export default function AttendancePage() {
     updateQuickNavState();
     const raf = window.requestAnimationFrame(updateQuickNavState);
     return () => { el.removeEventListener('scroll', updateQuickNavState); window.cancelAnimationFrame(raf); };
-  }, [activeLoading, filters.scheduleDate, filters.scheduleWeek, filters.week, managerData?.daysInMonth, scheduleBoardData?.daysInMonth, managerDragScroll.ref, updateQuickNavState, viewMode]);
+  }, [activeLoading, filters.week, managerData?.daysInMonth, managerDragScroll.ref, updateQuickNavState]);
 
   const renderQuickNav = useCallback((label: string) => (
     <div className={styles.quickNavControls} role="group" aria-label={`${label} điều hướng nhanh`}>
@@ -171,25 +151,9 @@ export default function AttendancePage() {
     </div>
   ), [handleQuickNav, quickNavState]);
 
-  // — Filtered schedule board —
-  const filteredScheduleBoardData = useMemo(() => {
-    if (!scheduleBoardData) return null;
-    const weekRanges = getWeekRanges(scheduleBoardData.daysInMonth);
-    const weekRange = filters.scheduleWeek ? weekRanges[filters.scheduleWeek - 1] : null;
-    const isVisible = (date: string) => {
-      if (filters.scheduleDate) return date === filters.scheduleDate;
-      if (!weekRange) return true;
-      const d = Number(date.split('-')[2]);
-      return d >= weekRange.start && d <= weekRange.end;
-    };
-    const timesheet = scheduleBoardData.timesheet.map((row) => ({ ...row, days: row.days.filter((day) => isVisible(day.date)) }));
-    const count = timesheet[0]?.days.length ?? (filters.scheduleDate ? 1 : weekRange ? weekRange.end - weekRange.start + 1 : scheduleBoardData.daysInMonth);
-    return { ...scheduleBoardData, daysInMonth: count, timesheet };
-  }, [filters.scheduleDate, filters.scheduleWeek, scheduleBoardData]);
-
   // — Data fetchers —
   const fetchAttendance = useCallback(async () => {
-    if (viewMode === 'schedule' || filters.dateView || filters.todayAnomaly) return;
+    if (filters.dateView || filters.todayAnomaly) return;
     setLoading(true);
     setError(null);
     try {
@@ -207,61 +171,20 @@ export default function AttendancePage() {
     } finally {
       setLoading(false);
     }
-  }, [canViewAll, month, debouncedName, filters.statuses, filters.role, filters.dateView, filters.todayAnomaly, viewMode]);
+  }, [canViewAll, month, debouncedName, filters.statuses, filters.role, filters.dateView, filters.todayAnomaly]);
 
-  const fetchScheduleBoard = useCallback(async () => {
-    if (!canViewAll) return null;
-    setScheduleLoading(true);
+  const fetchDaySummary = useCallback(async (dateStr: string) => {
+    setLoadingDaySummary(true);
     setError(null);
     try {
-      const res = await attendanceApi.getScheduleBoard(month, { name: debouncedName || undefined, role: filters.role ?? undefined });
-      const data = res.data.data as ScheduleBoardData;
-      setScheduleBoardData(data);
-      return data;
+      const res = await attendanceApi.getDaySummary(dateStr, { role: filters.role ?? undefined });
+      setDaySummaryData(res.data.data);
     } catch (e) {
       setError(formatError(e));
-      setScheduleBoardData(null);
-      return null;
-    } finally {
-      setScheduleLoading(false);
-    }
-  }, [canViewAll, debouncedName, filters.role, month]);
-
-  const fetchScheduleOptions = useCallback(async () => {
-    if (!canViewAll) return;
-    try {
-      const res = await workScheduleApi.getAll();
-      setScheduleOptions(res.data.data ?? []);
-    } catch {
-      setScheduleOptions([]);
-    }
-  }, [canViewAll]);
-
-  const fetchDaySummary = useCallback(async (date: string) => {
-    setLoadingDaySummary(true);
-    setDaySummaryData(null);
-    try {
-      const res = await attendanceApi.getDaySummary(date, { role: filters.role ?? undefined });
-      setDaySummaryData(res.data.data);
-    } catch {
-      setDaySummaryData(null);
     } finally {
       setLoadingDaySummary(false);
     }
   }, [filters.role]);
-
-  const fetchEmployeeScheduleBoard = useCallback(async () => {
-    if (canViewAll) return;
-    setEmployeeScheduleLoading(true);
-    try {
-      const res = await attendanceApi.getMyScheduleBoard(month);
-      setEmployeeScheduleData(res.data.data as ScheduleBoardData);
-    } catch {
-      setEmployeeScheduleData(null);
-    } finally {
-      setEmployeeScheduleLoading(false);
-    }
-  }, [canViewAll, month]);
 
   // — Effects —
   useEffect(() => {
@@ -271,17 +194,11 @@ export default function AttendancePage() {
     }
   }, [month, requestedDate]);
 
-  useEffect(() => { if (canViewAll) void fetchScheduleOptions(); }, [canViewAll, fetchScheduleOptions]);
-  useEffect(() => { if ((canViewAll && viewMode === 'timesheet') || !canViewAll) void fetchAttendance(); }, [canViewAll, fetchAttendance, viewMode]);
-
   useEffect(() => {
-    if (!canViewAll || viewMode !== 'timesheet') return;
+    if (!canViewAll) return;
     if (filters.dateView) { void fetchDaySummary(filters.dateView); return; }
     if (filters.todayAnomaly) void fetchDaySummary(getDateOnly(new Date()));
-  }, [canViewAll, fetchDaySummary, filters.dateView, filters.todayAnomaly, viewMode]);
-
-  useEffect(() => { if (!canViewAll || viewMode !== 'schedule') return; void fetchScheduleBoard(); }, [canViewAll, fetchScheduleBoard, viewMode]);
-  useEffect(() => { if (!canViewAll) void fetchEmployeeScheduleBoard(); }, [canViewAll, fetchEmployeeScheduleBoard]);
+  }, [canViewAll, fetchDaySummary, filters.dateView, filters.todayAnomaly]);
 
   const openDayModal = useCallback((day: TimesheetDay) => {
     const id = personalData?.employee?.id;
@@ -311,31 +228,12 @@ export default function AttendancePage() {
     setSelectedCell({ employeeId: requestedUserId, employeeName: row.employee.fullName, date: requestedDate, dayData: day });
   }, [canViewAll, managerData, requestedDate, requestedUserId]);
 
-  const syncScheduleSelection = useCallback((boardData: ScheduleBoardData | null, employeeId: number, date: string) => {
-    if (!boardData) { setScheduleSource(null); return; }
-    const row = boardData.timesheet.find((r) => r.employee.id === employeeId);
-    const day = row?.days.find((d) => d.date === date);
-    if (!row || !day) { setScheduleSource(null); return; }
-    setScheduleSource({ employeeId, employeeName: row.employee.fullName, day });
-  }, []);
-
   useEffect(() => {
-    if (!scheduleSource || !scheduleBoardData) return;
-    const row = scheduleBoardData.timesheet.find((r) => r.employee.id === scheduleSource.employeeId);
-    const day = row?.days.find((d) => d.date === scheduleSource.day.date);
-    if (!row || !day) { setScheduleSource(null); setScheduleTargetDates(new Set()); setScheduleCopyMode(false); }
-  }, [scheduleBoardData, scheduleSource]);
-
-  useEffect(() => {
-    if (!scheduleSource || !filteredScheduleBoardData) return;
-    const row = filteredScheduleBoardData.timesheet.find((r) => r.employee.id === scheduleSource.employeeId);
-    const day = row?.days.find((d) => d.date === scheduleSource.day.date);
-    if (!row || !day) { setScheduleSource(null); setScheduleTargetDates(new Set()); setScheduleCopyMode(false); }
-  }, [filteredScheduleBoardData, scheduleSource]);
+    void fetchAttendance();
+  }, [fetchAttendance]);
 
   useAttendanceRefresh(() => {
     void fetchAttendance();
-    if (canViewAll) void fetchScheduleBoard();
   }, canViewAll || !!personalData?.employee?.id);
 
   // — Handlers —
@@ -374,71 +272,10 @@ export default function AttendancePage() {
     }
   };
 
-  const openScheduleSource = useCallback((selection: ScheduleBoardSelection) => {
-    setScheduleSource(selection);
-    setScheduleTargetDates(new Set());
-    setScheduleCopyMode(false);
-    setScheduleFocusEmployeeId(selection.employeeId);
-  }, []);
-
-  const handleToggleScheduleTarget = useCallback((selection: ScheduleBoardSelection) => {
-    if (!scheduleSource || scheduleSource.employeeId !== selection.employeeId) {
-      openScheduleSource(selection);
-      return;
-    }
-    setScheduleTargetDates((cur) => {
-      const next = new Set(cur);
-      next.has(selection.day.date) ? next.delete(selection.day.date) : next.add(selection.day.date);
-      return next;
-    });
-  }, [openScheduleSource, scheduleSource]);
-
-  const handleScheduleSave = useCallback(async (draft: ScheduleDayDraft, dates: string[]) => {
-    if (!scheduleSource) return;
-    setScheduleSaving(true);
-    setError(null);
-    try {
-      await shiftAssignmentApi.batch(
-        scheduleSource.employeeId,
-        draft.assignmentType === 'off'
-          ? { mode: 'apply', dates, assignmentType: 'off' }
-          : { mode: 'apply', dates, assignmentType: 'work', workScheduleId: draft.workScheduleId, overrideStartTime: draft.overrideStartTime, overrideEndTime: draft.overrideEndTime, overrideLunchStart: draft.overrideLunchStart, overrideLunchEnd: draft.overrideLunchEnd }
-      );
-      const [nextBoard] = await Promise.all([fetchScheduleBoard(), fetchAttendance()]);
-      syncScheduleSelection(nextBoard, scheduleSource.employeeId, scheduleSource.day.date);
-      setScheduleTargetDates(new Set());
-      setScheduleCopyMode(false);
-    } catch (e) {
-      setError(formatError(e));
-    } finally {
-      setScheduleSaving(false);
-    }
-  }, [fetchAttendance, fetchScheduleBoard, scheduleSource, syncScheduleSelection]);
-
-  const handleScheduleReset = useCallback(async () => {
-    if (!scheduleSource) return;
-    setScheduleSaving(true);
-    setError(null);
-    try {
-      await shiftAssignmentApi.batch(scheduleSource.employeeId, { mode: 'reset', dates: [scheduleSource.day.date, ...Array.from(scheduleTargetDates)] });
-      const [nextBoard] = await Promise.all([fetchScheduleBoard(), fetchAttendance()]);
-      syncScheduleSelection(nextBoard, scheduleSource.employeeId, scheduleSource.day.date);
-      setScheduleTargetDates(new Set());
-      setScheduleCopyMode(false);
-    } catch (e) {
-      setError(formatError(e));
-    } finally {
-      setScheduleSaving(false);
-    }
-  }, [fetchAttendance, fetchScheduleBoard, scheduleSource, scheduleTargetDates, syncScheduleSelection]);
-
   const resetMonth = () => {
     setMonth((m) => m); // keep month
     setFilters(defaultFilters);
     setDaySummaryData(null);
-    setScheduleSource(null);
-    setScheduleTargetDates(new Set());
-    setScheduleCopyMode(false);
   };
 
   // — Helpers —
@@ -456,7 +293,7 @@ export default function AttendancePage() {
     <>
       <TopBar
         title={canViewAll ? 'Chấm công' : 'Chấm công cá nhân'}
-        subtitle={canViewAll ? `${isScheduleView ? 'Lịch làm' : 'Bảng công'} · ${formatMonthLabel(month)}` : selectedEmployeeName}
+        subtitle={canViewAll ? `Bảng công · ${formatMonthLabel(month)}` : selectedEmployeeName}
         actions={
           canManage || canExport ? (
             <div className={styles.actions}>
@@ -472,7 +309,7 @@ export default function AttendancePage() {
                   )}
                 </>
               )}
-              {canExport && viewMode === 'timesheet' && (
+              {canExport && (
                 <button className={styles.btnExport} onClick={handleExport}>📥 Xuất Excel</button>
               )}
             </div>
@@ -481,21 +318,7 @@ export default function AttendancePage() {
       />
 
       <div className={styles.page}>
-        {/* View mode tabs */}
-        {canViewAll && (
-          <div className={styles.viewModeTabs}>
-            {(['timesheet', 'schedule'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`${styles.viewModeTab} ${viewMode === mode ? styles.viewModeTabActive : ''}`}
-                onClick={() => setViewMode(mode)}
-              >
-                {mode === 'timesheet' ? 'Bảng công' : 'Lịch làm'}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         {/* Filters bar */}
         <div className={styles.filters}>
@@ -525,7 +348,7 @@ export default function AttendancePage() {
             </select>
           )}
 
-          {canViewAll && viewMode === 'timesheet' && (
+          {canViewAll && (
             <div className={styles.filterChips}>
               {STATUS_CONFIG.map((cfg) => {
                 const active = filters.statuses.includes(cfg.status);
@@ -544,21 +367,16 @@ export default function AttendancePage() {
             </div>
           )}
 
-          {canViewAll && viewMode === 'timesheet' && managerData && (
+          {canViewAll && managerData && (
             <select className={styles.filterWeek} value={filters.week ?? ''} onChange={(e) => setFilters((f) => ({ ...f, week: e.target.value ? Number(e.target.value) : null }))}>
               <option value="">Tất cả tuần</option>
               {getWeekRanges(managerData.daysInMonth).map((w, i) => <option key={i} value={i + 1}>{w.label}</option>)}
             </select>
           )}
 
-          {canViewAll && viewMode === 'schedule' && scheduleBoardData && (
-            <select className={styles.filterWeek} value={filters.scheduleWeek ?? ''} onChange={(e) => setFilters((f) => ({ ...f, scheduleWeek: e.target.value ? Number(e.target.value) : null }))}>
-              <option value="">Tất cả tuần</option>
-              {getWeekRanges(scheduleBoardData.daysInMonth).map((w, i) => <option key={i} value={i + 1}>{w.label}</option>)}
-            </select>
-          )}
 
-          {canViewAll && viewMode === 'timesheet' && (
+
+          {canViewAll && (
             <input
               type="date"
               className={styles.filterDatePicker}
@@ -574,19 +392,9 @@ export default function AttendancePage() {
             />
           )}
 
-          {canViewAll && viewMode === 'schedule' && (
-            <input
-              type="date"
-              className={styles.filterDatePicker}
-              value={filters.scheduleDate ?? ''}
-              onClick={(e) => 'showPicker' in e.currentTarget && e.currentTarget.showPicker()}
-              min={`${month}-01`}
-              max={`${month}-31`}
-              onChange={(e) => setFilters((f) => ({ ...f, scheduleDate: e.target.value || null }))}
-            />
-          )}
 
-          {canViewAll && viewMode === 'timesheet' && (
+
+          {canViewAll && (
             <button
               type="button"
               className={`${styles.filterQuickBtn} ${filters.todayAnomaly ? styles.filterQuickBtnActive : ''}`}
@@ -607,121 +415,36 @@ export default function AttendancePage() {
           )}
         </div>
 
-        {/* Employee view mode tabs */}
-        {!canViewAll && (
-          <div className={styles.viewModeTabs}>
-            {(['timesheet', 'schedule'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`${styles.viewModeTab} ${employeeViewMode === mode ? styles.viewModeTabActive : ''}`}
-                onClick={() => setEmployeeViewMode(mode)}
-              >
-                {mode === 'timesheet' ? 'Chấm công' : 'Lịch làm'}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         {activeLoading && <div className={styles.loading}><div className={styles.spinner} /><span>Đang tải...</span></div>}
         {error && <div className={styles.error}>⚠️ {error}</div>}
 
         {/* Manager: day-summary view */}
-        {canViewAll && viewMode === 'timesheet' && (filters.dateView || filters.todayAnomaly) && (
+        {canViewAll && (filters.dateView || filters.todayAnomaly) && (
           <DaySummaryView filters={filters} loading={loadingDaySummary} data={daySummaryData} />
         )}
 
+
+
         {/* Manager: timesheet table */}
-        {!activeLoading && canViewAll && viewMode === 'timesheet' && managerData && !filters.dateView && !filters.todayAnomaly && (
+        {!activeLoading && canViewAll && managerData && !filters.dateView && !filters.todayAnomaly && (
           <TimesheetTable
             {...timesheetCommonProps}
             data={managerData}
             quickNavSlot={renderQuickNav('Bảng công')}
             onCellClick={setSelectedCell}
-            onShiftLinkClick={(id) => {
-              setViewMode('schedule');
-              setScheduleFocusEmployeeId(id);
-              setScheduleSource(null);
-              setScheduleTargetDates(new Set());
-              setScheduleCopyMode(false);
-            }}
           />
         )}
 
-        {/* Manager: schedule board */}
-        {!activeLoading && canViewAll && viewMode === 'schedule' && filteredScheduleBoardData && (
-          <>
-            <div className={styles.sectionBlock}>
-              <div className={styles.sectionHeading}>
-                <div>
-                  <h3 className={styles.sectionTitle}>Lịch làm theo tháng</h3>
-                  {canManage && <p className={styles.sectionSubtitle}>Click một ô để chỉnh giờ trong ngày. Bật chọn ngày đích trong drawer để copy nhanh sang các ngày khác cùng nhân viên.</p>}
-                </div>
-                {renderQuickNav('Lịch làm')}
-              </div>
-              <ScheduleBoard
-                copyMode={scheduleCopyMode}
-                data={filteredScheduleBoardData}
-                focusEmployeeId={scheduleFocusEmployeeId}
-                onSelectSource={canManage ? openScheduleSource : () => {}}
-                onToggleTarget={canManage ? handleToggleScheduleTarget : () => {}}
-                schedules={scheduleOptions}
-                scrollHandlers={managerDragScroll}
-                selectedSource={scheduleSource}
-                targetDates={scheduleTargetDates}
-              />
-            </div>
-            {canManage && (
-              <ScheduleDayDrawer
-                key={scheduleSource ? `${scheduleSource.employeeId}-${scheduleSource.day.date}` : 'schedule-day-drawer'}
-                copyMode={scheduleCopyMode}
-                onApplyToTargets={(draft) => { if (scheduleSource) void handleScheduleSave(draft, [scheduleSource.day.date, ...Array.from(scheduleTargetDates)]); }}
-                onClose={() => { setScheduleSource(null); setScheduleTargetDates(new Set()); setScheduleCopyMode(false); }}
-                onResetToDefault={() => void handleScheduleReset()}
-                onSaveDay={(draft) => { if (scheduleSource) void handleScheduleSave(draft, [scheduleSource.day.date]); }}
-                onToggleCopyMode={() => { setScheduleCopyMode((c) => !c); setScheduleTargetDates(new Set()); }}
-                open={!!scheduleSource}
-                saving={scheduleSaving}
-                schedules={scheduleOptions}
-                selection={scheduleSource}
-                targetCount={scheduleTargetDates.size}
-              />
-            )}
-          </>
-        )}
-
         {/* Employee: timesheet */}
-        {!activeLoading && !canViewAll && employeeViewMode === 'timesheet' && personalTimesheetData && (
+        {!activeLoading && !canViewAll && personalTimesheetData && (
           <TimesheetTable
             {...timesheetCommonProps}
             data={personalTimesheetData}
             quickNavSlot={renderQuickNav('Bảng công')}
             onCellClick={setSelectedCell}
           />
-        )}
-
-        {/* Employee: schedule board */}
-        {!canViewAll && employeeViewMode === 'schedule' && (
-          <div className={styles.sectionBlock}>
-            <div className={styles.sectionHeading}>
-              <div><h3 className={styles.sectionTitle}>Lịch làm theo tháng</h3></div>
-              {renderQuickNav('Lịch làm')}
-            </div>
-            {employeeScheduleLoading && <div className={styles.loading}><div className={styles.spinner} /><span>Đang tải...</span></div>}
-            {!employeeScheduleLoading && employeeScheduleData && (
-              <ScheduleBoard
-                copyMode={false}
-                data={employeeScheduleData}
-                focusEmployeeId={null}
-                onSelectSource={() => {}}
-                onToggleTarget={() => {}}
-                schedules={scheduleOptions}
-                scrollHandlers={managerDragScroll}
-                selectedSource={null}
-                targetDates={new Set()}
-              />
-            )}
-          </div>
         )}
       </div>
 

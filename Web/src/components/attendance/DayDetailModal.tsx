@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { attendanceApi, shiftAssignmentApi, workScheduleApi } from '@/services/attendance.service';
-import { WorkScheduleOption } from './schedule-board.types';
+import dayjs from 'dayjs';
+import { attendanceApi } from '@/services/attendance.service';
 import styles from './DayDetailModal.module.scss';
 
 interface DayDetailModalProps {
@@ -22,36 +22,6 @@ interface DayDetailModalProps {
   onSaved?: () => Promise<void> | void;
 }
 
-interface ShiftAssignmentDetail {
-  date: string;
-  assignmentType: 'work' | 'off';
-  isDayOff: boolean;
-  source: 'assigned' | 'override' | 'off';
-  effectiveStartTime: string | null;
-  effectiveEndTime: string | null;
-  overrideLunchStart: string | null;
-  overrideLunchEnd: string | null;
-  workSchedule?: {
-    id: number;
-    name: string;
-    startTime: string;
-    endTime: string;
-    lunchStart: string | null;
-    lunchEnd: string | null;
-  } | null;
-}
-
-interface EffectiveScheduleDisplay {
-  assignmentType: 'work' | 'off';
-  isDayOff: boolean;
-  name: string;
-  source: 'default' | 'assigned' | 'override' | 'off';
-  startTime: string | null;
-  endTime: string | null;
-  lunchStart: string | null;
-  lunchEnd: string | null;
-}
-
 const STATUS_MAP: Record<number, { label: string; class: string }> = {
   1: { label: '✅ Có mặt', class: 'statusPresent' },
   2: { label: '⏰ Đi trễ', class: 'statusLate' },
@@ -59,13 +29,7 @@ const STATUS_MAP: Record<number, { label: string; class: string }> = {
   4: { label: '❌ Vắng mặt', class: 'statusAbsent' },
   5: { label: '⚠️ Thiếu checkout', class: 'statusMissing' },
   6: { label: '🌿 Ngày nghỉ', class: 'statusOff' },
-};
-
-const SCHEDULE_SOURCE_LABEL: Record<EffectiveScheduleDisplay['source'], string> = {
-  default: 'Ca mặc định',
-  assigned: 'Ca gán theo lịch',
-  override: 'Ca tùy chỉnh',
-  off: 'Ngày nghỉ',
+  7: { label: '🛠 Đang làm việc', class: 'statusPresent' }, // WORKING status
 };
 
 function getToday(): string {
@@ -83,15 +47,7 @@ function getStatusInfo(status: number | null, date: string): { label: string; cl
 
 function toInputTime(iso: string | null): string {
   if (!iso) return '';
-  const date = new Date(iso);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
-
-function timeToMinutes(time: string | null | undefined): number | null {
-  if (!time) return null;
-  const [hours, minutes] = time.split(':').map(Number);
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null;
-  return hours * 60 + minutes;
+  return dayjs(iso).format('HH:mm');
 }
 
 function formatDuration(minutes: number): string {
@@ -101,60 +57,6 @@ function formatDuration(minutes: number): string {
   if (hours === 0) return `${mins} phút`;
   if (mins === 0) return `${hours} tiếng`;
   return `${hours} tiếng ${mins} phút`;
-}
-
-function buildScheduleSummary(schedule: EffectiveScheduleDisplay): {
-  firstRange: string;
-  secondRange: string | null;
-  lunchLabel: string;
-  totalLabel: string;
-} {
-  if (schedule.assignmentType === 'off') {
-    return {
-      firstRange: 'Nghỉ cả ngày',
-      secondRange: null,
-      lunchLabel: 'Không áp dụng',
-      totalLabel: '0 giờ',
-    };
-  }
-
-  const start = timeToMinutes(schedule.startTime);
-  const end = timeToMinutes(schedule.endTime);
-  if (start === null || end === null || end <= start) {
-    return {
-      firstRange: '--:--',
-      secondRange: null,
-      lunchLabel: 'Không có',
-      totalLabel: '--',
-    };
-  }
-
-  const lunchStart = timeToMinutes(schedule.lunchStart);
-  const lunchEnd = timeToMinutes(schedule.lunchEnd);
-  const hasSplitWindow =
-    lunchStart !== null
-    && lunchEnd !== null
-    && lunchStart > start
-    && lunchEnd >= lunchStart
-    && lunchEnd < end;
-  const lunchMinutes = hasSplitWindow ? Math.max(0, lunchEnd - lunchStart) : 0;
-  const totalLabel = formatDuration((end - start) - lunchMinutes);
-
-  if (!hasSplitWindow) {
-    return {
-      firstRange: `${schedule.startTime}-${schedule.endTime}`,
-      secondRange: null,
-      lunchLabel: schedule.lunchStart && schedule.lunchEnd ? `${schedule.lunchStart}-${schedule.lunchEnd}` : 'Không có',
-      totalLabel,
-    };
-  }
-
-  return {
-    firstRange: `${schedule.startTime}-${schedule.lunchStart}`,
-    secondRange: `${schedule.lunchEnd}-${schedule.endTime}`,
-    lunchLabel: `${schedule.lunchStart}-${schedule.lunchEnd}`,
-    totalLabel,
-  };
 }
 
 export function DayDetailModal({
@@ -170,76 +72,7 @@ export function DayDetailModal({
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ checkInTime: '', checkOutTime: '', note: '' });
   const [error, setError] = useState<string | null>(null);
-  const [scheduleInfo, setScheduleInfo] = useState<EffectiveScheduleDisplay | null>(null);
-  const [scheduleLoading, setScheduleLoading] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen || !employeeId || !date) return;
-    setScheduleLoading(true);
-
-    Promise.allSettled([
-      shiftAssignmentApi.getAssignments(employeeId, date, date),
-      workScheduleApi.getAll(),
-    ])
-      .then(([assignmentResult, scheduleResult]) => {
-        const assignments: ShiftAssignmentDetail[] = assignmentResult.status === 'fulfilled'
-          ? (assignmentResult.value.data.data || [])
-          : [];
-        const schedules: WorkScheduleOption[] = scheduleResult.status === 'fulfilled'
-          ? (scheduleResult.value.data.data || [])
-          : [];
-
-        const assignment = assignments.find((item) => item.date === date) || assignments[0];
-        const defaultSchedule = schedules.find((schedule) => schedule.isDefault) || schedules[0] || null;
-
-        if (assignment) {
-          if (assignment.assignmentType === 'off') {
-            setScheduleInfo({
-              assignmentType: 'off',
-              isDayOff: true,
-              name: 'Ngày nghỉ',
-              source: 'off',
-              startTime: null,
-              endTime: null,
-              lunchStart: null,
-              lunchEnd: null,
-            });
-            return;
-          }
-
-          setScheduleInfo({
-            assignmentType: 'work',
-            isDayOff: false,
-            name: assignment.workSchedule?.name || defaultSchedule?.name || 'Ca mặc định',
-            source: assignment.source || 'assigned',
-            startTime: assignment.effectiveStartTime || assignment.workSchedule?.startTime || defaultSchedule?.startTime || '--:--',
-            endTime: assignment.effectiveEndTime || assignment.workSchedule?.endTime || defaultSchedule?.endTime || '--:--',
-            lunchStart: assignment.overrideLunchStart ?? assignment.workSchedule?.lunchStart ?? defaultSchedule?.lunchStart ?? null,
-            lunchEnd: assignment.overrideLunchEnd ?? assignment.workSchedule?.lunchEnd ?? defaultSchedule?.lunchEnd ?? null,
-          });
-          return;
-        }
-
-        if (defaultSchedule) {
-          setScheduleInfo({
-            assignmentType: 'work',
-            isDayOff: false,
-            name: defaultSchedule.name,
-            source: 'default',
-            startTime: defaultSchedule.startTime,
-            endTime: defaultSchedule.endTime,
-            lunchStart: defaultSchedule.lunchStart,
-            lunchEnd: defaultSchedule.lunchEnd,
-          });
-          return;
-        }
-
-        setScheduleInfo(null);
-      })
-      .catch(() => setScheduleInfo(null))
-      .finally(() => setScheduleLoading(false));
-  }, [date, employeeId, isOpen]);
 
   useEffect(() => {
     if (!isOpen || !dayData) return;
@@ -267,7 +100,7 @@ export function DayDetailModal({
 
   const formatTime = (iso: string | null) => {
     if (!iso) return '--:--';
-    return new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return dayjs(iso).format('HH:mm');
   };
 
   const handleSave = async () => {
@@ -294,9 +127,7 @@ export function DayDetailModal({
   };
 
   const status = getStatusInfo(dayData.status, date);
-  const scheduleSummary = scheduleInfo ? buildScheduleSummary(scheduleInfo) : null;
-  const isDayOff = dayData.status === 6 || scheduleInfo?.assignmentType === 'off';
-  const canEditAttendance = canEdit && !isDayOff;
+  const canEditAttendance = canEdit;
   const dateFormatted = new Date(`${date}T00:00:00`).toLocaleDateString('vi-VN', {
     weekday: 'long',
     day: 'numeric',
@@ -319,43 +150,14 @@ export function DayDetailModal({
 
         <div className={styles.body}>
           {status && (
-            <span className={`${styles.statusBadge} ${styles[status.class]}`}>
-              {status.label}
-            </span>
-          )}
-
-          <div className={styles.sectionTitle}>Lịch làm áp dụng</div>
-          {scheduleLoading ? (
-            <div className={styles.scheduleFallback}>Đang tải lịch làm...</div>
-          ) : scheduleInfo && scheduleSummary ? (
-            <div className={styles.scheduleCard}>
-              <div className={styles.scheduleHeader}>
-                <span className={styles.scheduleName}>{scheduleInfo.name}</span>
-                <span className={styles.scheduleSource}>{SCHEDULE_SOURCE_LABEL[scheduleInfo.source]}</span>
-              </div>
-              <div className={styles.scheduleRanges}>
-                <span className={styles.scheduleRange}>{scheduleSummary.firstRange}</span>
-                {scheduleSummary.secondRange ? (
-                  <span className={styles.scheduleRange}>{scheduleSummary.secondRange}</span>
-                ) : (
-                  <span className={styles.scheduleRangeMuted}>--</span>
-                )}
-              </div>
-              <div className={styles.scheduleMeta}>
-                <span>Nghỉ: {scheduleSummary.lunchLabel}</span>
-                <span>Tổng ca: {scheduleSummary.totalLabel}</span>
-              </div>
+            <div style={{ marginBottom: 16 }}>
+              <span className={`${styles.statusBadge} ${styles[status.class]}`}>
+                {status.label}
+              </span>
             </div>
-          ) : (
-            <div className={styles.scheduleFallback}>Không có dữ liệu lịch làm</div>
           )}
 
           {error && <div className={styles.error}>{error}</div>}
-          {canEdit && isDayOff && (
-            <div className={styles.notice}>
-              Ngày này đang được đánh dấu là ngày nghỉ. Hãy bỏ trạng thái nghỉ trước khi sửa giờ công.
-            </div>
-          )}
 
           {!canEditAttendance ? (
             <div className={styles.summaryRow}>

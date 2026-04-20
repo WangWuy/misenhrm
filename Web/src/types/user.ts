@@ -22,9 +22,7 @@ export interface User {
     role: UserRole;
     status: UserStatus;
     avatarUrl?: string | null;
-    position?: string | null;
-    employeeCode?: string | null;
-    fingerprintId?: number | null;
+    faceId?: number | null;
     hireDate?: string | null;
     resignDate?: string | null;
 }

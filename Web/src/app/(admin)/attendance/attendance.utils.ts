@@ -34,8 +34,6 @@ export const defaultFilters: AttendanceFilters = {
   week: null,
   dateView: null,
   todayAnomaly: false,
-  scheduleWeek: null,
-  scheduleDate: null,
 };
 
 export const DOW_LABELS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -141,7 +139,6 @@ export function buildPersonalTimesheetData(month: string, data: PersonalAttendan
       employee: {
         id: data.employee?.id ?? 0,
         fullName: data.employee?.fullName ?? '',
-        employeeCode: data.employee?.employeeCode ?? null,
         avatarUrl: null,
       },
       days,

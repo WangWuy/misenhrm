@@ -63,19 +63,6 @@ router.get("/my", checkPermission(PERMISSIONS.ATTENDANCE.VIEW),
   }
 );
 
-router.get("/my/schedule-board", checkPermission(PERMISSIONS.ATTENDANCE.VIEW),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const userId = req.user!.id;
-      const month = (req.query.month as string) || new Date().toISOString().slice(0, 7);
-      const data = await AttendanceService.getMyScheduleBoard(Number(userId), month);
-      OK.Result(res, data);
-    } catch (error) {
-      next(error);
-    }
-  }
-);
-
 router.get("/employee/:id", checkPermission(PERMISSIONS.ATTENDANCE.VIEW_ALL),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -138,23 +125,6 @@ router.get("/timesheet", checkPermission(PERMISSIONS.ATTENDANCE.VIEW_ALL),
         ? parsedRole
         : undefined;
       const data = await AttendanceService.getTimesheet({ month, name, status, role });
-      OK.Result(res, data);
-    } catch (error) {
-      next(error);
-    }
-  }
-);
-
-router.get("/schedule-board", checkPermission(PERMISSIONS.ATTENDANCE.VIEW_ALL),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const month = (req.query.month as string) || new Date().toISOString().slice(0, 7);
-      const name = req.query.name as string | undefined;
-      const parsedRole = req.query.role ? Number(req.query.role) : undefined;
-      const role = parsedRole && [UserRole.MANAGER, UserRole.EMPLOYEE].includes(parsedRole as UserRole)
-        ? parsedRole
-        : undefined;
-      const data = await AttendanceService.getScheduleBoard({ month, name, role });
       OK.Result(res, data);
     } catch (error) {
       next(error);

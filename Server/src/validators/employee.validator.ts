@@ -64,19 +64,16 @@ const roleSchema = z
   );
 
 export const createEmployeeSchema = z.object({
-  email: z.string().email("Email không hợp lệ"),
+  username: z.string().min(3, "Tên đăng nhập tối thiểu 3 ký tự").max(255),
   password: z.string().min(8, "Mật khẩu phải có ít nhất 8 ký tự").max(72, "Mật khẩu không được quá 72 ký tự"),
   fullName: z.string().trim().min(1, "Họ tên là bắt buộc").max(255, "Họ tên không được quá 255 ký tự"),
   phone: nullablePhone,
   role: roleSchema,
-  position: nullableTrimmedString(255),
-  employeeCode: nullableTrimmedString(20),
-  fingerprintId: nullableNumber,
-  hireDate: nullableDate,
+  faceId: nullableNumber,
 });
 
 export const updateEmployeeSchema = z.object({
-  email: z.string().email("Email không hợp lệ").optional(),
+  username: z.string().min(3, "Tên đăng nhập tối thiểu 3 ký tự").max(255).optional(),
   password: z
     .string()
     .min(8, "Mật khẩu phải có ít nhất 8 ký tự")
@@ -86,9 +83,7 @@ export const updateEmployeeSchema = z.object({
   phone: nullablePhone.optional(),
   role: roleSchema,
   status: z.number().int().min(-1).max(1).optional(),
-  position: nullableTrimmedString(255).optional(),
-  employeeCode: nullableTrimmedString(20).optional(),
-  fingerprintId: nullableNumber.optional(),
+  faceId: nullableNumber.optional(),
   hireDate: nullableDate.optional(),
   resignDate: nullableDate.optional(),
 });

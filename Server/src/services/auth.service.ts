@@ -40,24 +40,24 @@ const assertSecrets = () => {
 
 export const AuthService = {
     /**
-     * Login with identifier (email) + password
+     * Login with identifier (username) + password
      */
     async login(input: { identifier: string; password: string }): Promise<AuthResult> {
         assertSecrets();
 
-        // 1. Find user by email
+        // 1. Find user by username
         const user = await User.findOne({
-            where: { email: input.identifier, isDelete: false },
+            where: { username: input.identifier, isDelete: false },
         });
 
         if (!user) {
-            throw new Error("Email hoặc mật khẩu không đúng");
+            throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
         }
 
         // 2. Verify password
         const passwordValid = await bcrypt.compare(input.password, user.passwordHash);
         if (!passwordValid) {
-            throw new Error("Email hoặc mật khẩu không đúng");
+            throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
         }
 
         // 3. Check status

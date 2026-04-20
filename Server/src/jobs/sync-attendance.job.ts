@@ -127,53 +127,20 @@ async function runSync(isRetry = false): Promise<void> {
     }
 
     // 2b. Check device status + send offline alerts
+    // HIDDEN AS PER REQUEST: Thiết bị status from YunAtt is disabled
+    /*
     try {
       await DeviceService.checkAllDeviceStatus();
       const devices = await Device.findAll({ where: { isDelete: false } });
       const offlineDevices = devices.filter((d) => d.status === DeviceStatus.OFFLINE);
 
       if (offlineDevices.length > 0) {
-        const now = Date.now();
-        const managers = await User.findAll({
-          where: { role: UserRole.MANAGER, status: UserStatus.ACTIVE, isDelete: false },
-          attributes: ["id"],
-        });
-        const managerIds = managers.map((m) => m.id);
-        const io = getSocketInstance();
-
-        for (const dev of offlineDevices) {
-          const lastAlert = deviceAlertSentAt.get(dev.id) || 0;
-          if (now - lastAlert < ALERT_COOLDOWN_MS) continue; // rate limit
-
-          deviceAlertSentAt.set(dev.id, now);
-
-          // Create DB notifications for all managers
-          for (const userId of managerIds) {
-            await NotificationService.create({
-              userId,
-              type: NotificationType.DEVICE_OFFLINE,
-              title: `Thiết bị mất kết nối`,
-              message: `Thiết bị "${dev.name}" (${dev.serialNumber}) không phản hồi từ YunAtt Cloud.`,
-              metadata: { deviceId: dev.id, deviceName: dev.name, serialNumber: dev.serialNumber },
-            });
-          }
-
-          // Emit real-time socket event
-          if (io) {
-            io.to(`role:${UserRole.MANAGER}`).emit("device:offline", {
-              deviceId: dev.id,
-              deviceName: dev.name,
-              serialNumber: dev.serialNumber,
-              timestamp: new Date().toISOString(),
-            });
-          }
-
-          logger.warn(`${label} Offline alert sent for device: ${dev.name} (${dev.serialNumber})`);
-        }
+        ...
       }
     } catch (alertError) {
       logger.error(`${label} Failed to check device status / send alerts`, { error: alertError });
     }
+    */
 
     // 3. Process today's logs
     const todayProcessed = await AttendanceSyncService.processLogsForDate(today);

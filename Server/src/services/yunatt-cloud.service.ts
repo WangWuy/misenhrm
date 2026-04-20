@@ -46,8 +46,9 @@ export interface YunAttDevice {
 
 export interface YunAttStaff {
   id: number;
-  staffName: string;
+  name: string;            // API returns 'name', not 'staffName'
   staffNumber: string;
+  enrollid: string;
 }
 
 interface YunAttResponse<T> {
@@ -248,6 +249,41 @@ export class YunAttCloudService {
   }
 
 
+
+  // =====================================================
+  // STAFF MANAGEMENT
+  // =====================================================
+
+  /**
+   * Fetch all staff members from YunAtt cloud
+   */
+  async getStaffs(): Promise<YunAttStaff[]> {
+    const allStaff: YunAttStaff[] = [];
+    let offset = 0;
+    const limit = 100;
+
+    while (true) {
+      const data = await this.apiCall<YunAttResponse<YunAttStaff>>(
+        "/staff/query",
+        {
+          sort: "staff_number",
+          order: "asc",
+          offset: offset.toString(),
+          limit: limit.toString(),
+        }
+      );
+
+      if (!data || !data.rows || data.rows.length === 0) break;
+      
+      allStaff.push(...data.rows);
+
+      if (allStaff.length >= data.total) break;
+      offset += limit;
+    }
+
+    logger.info(`YunAtt Cloud: Fetched ${allStaff.length} staff members.`);
+    return allStaff;
+  }
 
   // =====================================================
   // CONNECTION TEST

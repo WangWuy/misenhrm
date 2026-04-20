@@ -13,10 +13,8 @@ import VersionRoutes from "./routes/version.route";
 import EmployeeRoutes from "./routes/employee.route";
 import AttendanceRoutes from "./routes/attendance.route";
 import DeviceRoutes from "./routes/device.route";
-import WorkScheduleRoutes from "./routes/work-schedule.route";
 import ExportRoutes from "./routes/export.route";
 import NotificationRoutes from "./routes/notification.route";
-import EmployeeShiftRoutes from "./routes/employee-shift.route";
 
 const app = express();
 
@@ -79,10 +77,8 @@ app.use("/api/version", VersionRoutes);
 app.use("/api/employees", EmployeeRoutes);
 app.use("/api/attendance", AttendanceRoutes);
 app.use("/api/devices", DeviceRoutes);
-app.use("/api/work-schedule", WorkScheduleRoutes);
 app.use("/api/export", ExportRoutes);
 app.use("/api/notifications", NotificationRoutes);
-app.use("/api/employees/:id/shifts", EmployeeShiftRoutes);
 
 // ============================================
 // 8. 404 Handler

@@ -7,7 +7,7 @@ import { getForceDeleteModelConfig } from "./baseModel/_base.model";
 
 export interface AttendanceLogAttributes {
   id: number;
-  fingerprintId: number;
+  faceId: number;
   deviceId: number;
   timestamp: Date;
   type: number;
@@ -26,7 +26,7 @@ export interface AttendanceLogCreationAttributes extends Optional<
 export class AttendanceLog extends Model<AttendanceLogAttributes, AttendanceLogCreationAttributes>
   implements AttendanceLogAttributes {
   public id!: number;
-  public fingerprintId!: number;
+  public faceId!: number;
   public deviceId!: number;
   public timestamp!: Date;
   public type!: number;
@@ -48,10 +48,10 @@ AttendanceLog.init(
       primaryKey: true,
     },
 
-    fingerprintId: {
+    faceId: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      comment: "User ID on the ZKTeco device (not DB user ID)"
+      comment: "User ID on the YunAtt/ZKTeco device (not DB user ID)"
     },
 
     deviceId: {
@@ -82,12 +82,12 @@ AttendanceLog.init(
   {
     ...getForceDeleteModelConfig("AttendanceLogs"),
     indexes: [
-      { fields: ["fingerprintId", "timestamp"] },
+      { fields: ["faceId", "timestamp"] },
       { fields: ["deviceId"] },
       { fields: ["timestamp"] },
       {
         unique: true,
-        fields: ["fingerprintId", "deviceId", "timestamp"],
+        fields: ["faceId", "deviceId", "timestamp"],
         name: "unique_scan_record",
       },
     ],

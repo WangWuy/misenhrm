@@ -22,12 +22,23 @@ export const attendanceRecordUpdateSchema = z.object({
     });
   }
 
-  if (value.checkInTime && value.checkOutTime && value.checkOutTime < value.checkInTime) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["checkOutTime"],
-      message: "Giờ check-out phải lớn hơn hoặc bằng check-in",
-    });
+  if (value.checkInTime && value.checkOutTime) {
+    const hIn = parseInt(value.checkInTime.split(":")[0], 10);
+    const hOut = parseInt(value.checkOutTime.split(":")[0], 10);
+    
+    const dIn = new Date(`2000-01-01T${value.checkInTime}:00`);
+    if (hIn < 6) dIn.setDate(dIn.getDate() + 1);
+
+    const dOut = new Date(`2000-01-01T${value.checkOutTime}:00`);
+    if (hOut < 6) dOut.setDate(dOut.getDate() + 1);
+
+    if (dOut.getTime() < dIn.getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["checkOutTime"],
+        message: "Giờ check-out phải lớn hơn hoặc bằng check-in",
+      });
+    }
   }
 });
 

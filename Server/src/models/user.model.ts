@@ -20,7 +20,7 @@ export enum UserStatus {
 // =====================================================
 
 export interface UserAttributes extends BaseAttributes {
-  email: string;
+  username: string;
   fullName: string;
   phone?: string | null;
 
@@ -30,16 +30,13 @@ export interface UserAttributes extends BaseAttributes {
   role: UserRole;
   status: UserStatus;
 
-  position?: string | null;
   avatarUrl?: string | null;
 
   // Employee-specific fields
-  employeeCode?: string | null;
-  fingerprintId?: number | null;
+  faceId?: number | null;
   hireDate?: Date | null;
   resignDate?: Date | null;
 
-  emailVerifiedAt?: Date | null;
   lastLoginAt?: Date | null;
   passwordChangedAt?: Date | null;
 
@@ -50,9 +47,9 @@ export interface UserAttributes extends BaseAttributes {
 export interface UserCreationAttributes extends Optional<
   UserAttributes,
   | "id" | "isDelete" | "createdAt" | "updatedAt" | "deletedAt"
-  | "phone" | "position" | "avatarUrl"
-  | "employeeCode" | "fingerprintId" | "hireDate" | "resignDate"
-  | "emailVerifiedAt" | "lastLoginAt" | "passwordChangedAt"
+  | "phone" | "avatarUrl"
+  | "faceId" | "hireDate" | "resignDate"
+  | "lastLoginAt" | "passwordChangedAt"
   | "tokenVersion" | "refreshTokenHash"
   | "role" | "status"
 > {
@@ -65,7 +62,7 @@ export interface UserCreationAttributes extends Optional<
 
 export class User extends BaseModel<UserAttributes, UserCreationAttributes>
   implements UserAttributes {
-  public email!: string;
+  public username!: string;
   public fullName!: string;
   public phone?: string | null;
 
@@ -75,16 +72,13 @@ export class User extends BaseModel<UserAttributes, UserCreationAttributes>
   public role!: UserRole;
   public status!: UserStatus;
 
-  public position?: string | null;
   public avatarUrl?: string | null;
 
   // Employee-specific
-  public employeeCode?: string | null;
-  public fingerprintId?: number | null;
+  public faceId?: number | null;
   public hireDate?: Date | null;
   public resignDate?: Date | null;
 
-  public emailVerifiedAt?: Date | null;
   public lastLoginAt?: Date | null;
   public passwordChangedAt?: Date | null;
 
@@ -116,11 +110,11 @@ User.init(
   {
     ...baseModelAttributes,
 
-    email: {
+    username: {
       type: DataTypes.STRING(255),
       allowNull: false,
       validate: {
-        isEmail: { msg: "Email không hợp lệ" }
+        len: { args: [3, 255], msg: "Tên đăng nhập phải từ 3-255 ký tự" }
       }
     },
 
@@ -174,27 +168,15 @@ User.init(
       }
     },
 
-    position: {
-      type: DataTypes.STRING(255),
-      allowNull: true,
-      comment: "Job title"
-    },
-
     avatarUrl: {
       type: DataTypes.STRING(500),
       allowNull: true,
     },
 
-    employeeCode: {
-      type: DataTypes.STRING(20),
-      allowNull: true,
-      comment: "Unique employee code, e.g. NV001"
-    },
-
-    fingerprintId: {
+    faceId: {
       type: DataTypes.INTEGER,
       allowNull: true,
-      comment: "User ID on ZKTeco device — maps device scans to this user"
+      comment: "User ID on ZKTeco/YunAtt device — maps device scans to this user"
     },
 
     hireDate: {
@@ -206,11 +188,6 @@ User.init(
       type: DataTypes.DATEONLY,
       allowNull: true,
       comment: "Set when employee resigns"
-    },
-
-    emailVerifiedAt: {
-      type: DataTypes.DATE,
-      allowNull: true
     },
 
     lastLoginAt: {
@@ -237,13 +214,18 @@ User.init(
   {
     ...getBaseModelConfig("Users"),
     indexes: [
-      { unique: true, fields: ["email"] },
+      { unique: true, fields: ["username"] },
       { fields: ["role"] },
       { fields: ["status"] },
-      { unique: true, fields: ["employeeCode"] },
-      { unique: true, fields: ["fingerprintId"] },
+      { unique: true, fields: ["faceId"] },
     ],
     hooks: {
+      async beforeCreate(user) {
+        const u = user as any;
+        if (!u.hireDate) {
+          u.hireDate = new Date();
+        }
+      },
       async beforeValidate(user) {
         const u = user as any;
         if (u.password && !u.passwordHash) {

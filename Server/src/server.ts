@@ -6,10 +6,8 @@ import app from "./app";
 import sequelize, { connectDatabase } from "./config/database";
 import logger from "./utils/logger";
 import "./models";
-import { WorkSchedule } from "./models/work-schedule.model";
-import { startSyncAttendanceJob, startCheckoutReminderJob, startFinalizeWorkingJob, setSocketInstance } from "./jobs";
+import { startSyncAttendanceJob, setSocketInstance } from "./jobs";
 import { AuthService } from "./services/auth.service";
-import { ensureEmployeeShiftAssignmentSchema } from "./bootstrap/employee-shift-schema.bootstrap";
 
 const PORT = process.env.PORT || 3000;
 
@@ -36,42 +34,19 @@ const startServer = async () => {
     await sequelize.sync({ alter: process.env.NODE_ENV !== "production" });
     console.log("[Database] Schema synced");
 
-    // 2b. Normalize EmployeeShiftAssignments schema for older DBs
-    await ensureEmployeeShiftAssignmentSchema();
-    console.log("[Database] EmployeeShiftAssignments schema normalized");
-
-    // 3. Seed default work schedule if none exists
-    const scheduleCount = await WorkSchedule.count();
-    if (scheduleCount === 0) {
-      await WorkSchedule.create({
-        name: "Ca mặc định",
-        startTime: "08:00",
-        endTime: "17:00",
-        lunchStart: "12:00",
-        lunchEnd: "13:00",
-        lunchPaid: false,
-        graceMinutes: 15,
-        checkoutGraceMinutes: 0,
-        missingCheckoutReminderEnabled: true,
-        missingCheckoutReminderTime: "18:00",
-        isDefault: true,
-      });
-      console.log("[Database] Default work schedule seeded");
-    }
 
     // 3b. Seed default admin user if none exists
     const { User } = require("./models/user.model");
     const adminCount = await User.count({ where: { role: 1 } });
     if (adminCount === 0) {
       await User.create({
-        email: "admin@misenhr.com",
+        username: "admin",
         fullName: "Admin",
         password: "Admin@123",
         role: 1,
         status: 1,
-        employeeCode: "ADM001",
       });
-      console.log("[Database] Default admin seeded (admin@misenhr.com / Admin@123)");
+      console.log("[Database] Default admin seeded (admin / Admin@123)");
     }
 
     // 4. Create HTTP server
@@ -119,8 +94,6 @@ const startServer = async () => {
     // 6. Start cron jobs
     setSocketInstance(io);
     startSyncAttendanceJob();
-    startCheckoutReminderJob();
-    startFinalizeWorkingJob();
 
     // 7. Start server
     httpServer.listen(PORT as number, "0.0.0.0", () => {

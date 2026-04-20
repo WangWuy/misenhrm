@@ -19,7 +19,7 @@ export const refreshTokenSchema = z.object({
 
 /** Create user (admin creates) */
 export const createUserSchema = z.object({
-    email: z.string().email('Email không hợp lệ'),
+    username: z.string().min(3, 'Tên đăng nhập phải chứa ít nhất 3 ký tự').max(255),
     password: z.string()
         .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
         .max(72, 'Mật khẩu không được quá 72 ký tự'),
@@ -37,17 +37,15 @@ export const createUserSchema = z.object({
         .min(-1, 'Status không hợp lệ')
         .max(1, 'Status không hợp lệ')
         .default(1),
-    position: z.string().max(255).optional(),
 });
 
 /** Update user */
 export const updateUserSchema = z.object({
-    email: z.string().email('Email không hợp lệ').optional(),
+    username: z.string().min(3).max(255).optional(),
     fullName: z.string().min(1).max(255).optional(),
     phone: z.string().regex(/^[0-9+\-\s()]{9,15}$/, 'Số điện thoại không hợp lệ').optional(),
     role: z.number().int('Role phải là số nguyên').refine(isSupportedRole, 'Role không hợp lệ').optional(),
     status: z.number().int().min(-1).max(1).optional(),
-    position: z.string().max(255).optional(),
 });
 
 /** Update own profile */
@@ -65,7 +63,7 @@ export const updateProfileSchema = z.object({
             (value) => value === undefined || value === null || PHONE_REGEX.test(value),
             'Số điện thoại không hợp lệ'
         ),
-    email: z.string().trim().toLowerCase().email('Email không hợp lệ').optional(),
+    username: z.string().trim().toLowerCase().min(3, 'Tên đăng nhập không hợp lệ').optional(),
 });
 
 /** Change password */

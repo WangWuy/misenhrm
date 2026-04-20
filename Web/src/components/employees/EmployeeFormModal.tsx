@@ -16,19 +16,15 @@ import styles from './EmployeeFormModal.module.scss';
 
 interface EmployeeFormData {
   fullName: string;
-  email: string;
+  username: string;
   password: string;
-  phone: string;
-  employeeCode: string;
-  position: string;
   role: string;
-  fingerprintId: string;
-  hireDate: string;
+  faceId: string;
 }
 
 interface FieldErrors {
   fullName?: string;
-  email?: string;
+  username?: string;
   password?: string;
 }
 
@@ -42,26 +38,20 @@ interface EmployeeFormModalProps {
 interface EmployeeData {
   id: number;
   fullName: string;
-  email: string;
+  username: string;
   phone: string | null;
-  employeeCode: string | null;
-  fingerprintId: number | null;
+  faceId: number | null;
   role: number;
   status: number;
-  position: string | null;
   avatarUrl: string | null;
 }
 
 const INITIAL_FORM: EmployeeFormData = {
   fullName: '',
-  email: '',
+  username: '',
   password: '',
-  phone: '',
-  employeeCode: '',
-  position: '',
   role: String(UserRole.EMPLOYEE),
-  fingerprintId: '',
-  hireDate: '',
+  faceId: '',
 };
 
 const ROLE_OPTIONS = [
@@ -130,14 +120,10 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
           setEmployeeData(emp);
           setForm({
             fullName: emp.fullName || '',
-            email: emp.email || '',
+            username: emp.username || '',
             password: '',
-            phone: emp.phone || '',
-            employeeCode: emp.employeeCode || '',
-            position: emp.position || '',
             role: String(emp.role ?? UserRole.EMPLOYEE),
-            fingerprintId: emp.fingerprintId !== null ? String(emp.fingerprintId) : '',
-            hireDate: emp.hireDate ? emp.hireDate.split('T')[0] : '',
+            faceId: emp.faceId !== null ? String(emp.faceId) : '',
           });
         })
         .catch((error: unknown) => setApiError(formatApiError(error)))
@@ -189,8 +175,7 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
   const validate = (): boolean => {
     const errs: FieldErrors = {};
     if (!form.fullName.trim()) errs.fullName = 'Họ tên là bắt buộc';
-    if (!form.email.trim()) errs.email = 'Email là bắt buộc';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Email không hợp lệ';
+    if (!form.username.trim()) errs.username = 'Tên đăng nhập là bắt buộc';
     if (!isEdit && !form.password) errs.password = 'Mật khẩu là bắt buộc khi tạo mới';
     else if (form.password && form.password.length < 8) errs.password = 'Mật khẩu tối thiểu 8 ký tự';
     setErrors(errs);
@@ -204,12 +189,8 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
 
     const payload: Record<string, unknown> = {
       fullName: form.fullName.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim() || null,
-      employeeCode: form.employeeCode.trim() || null,
-      position: form.position.trim() || null,
-      fingerprintId: form.fingerprintId ? Number(form.fingerprintId) : null,
-      hireDate: form.hireDate || null,
+      username: form.username.trim(),
+      faceId: form.faceId ? Number(form.faceId) : null,
     };
 
     if (canEditRole) {
@@ -396,16 +377,16 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
 
                   <div className={styles.field}>
                     <label className={styles.label}>
-                      Email <span className={styles.required}>*</span>
+                      Tên đăng nhập <span className={styles.required}>*</span>
                     </label>
                     <input
-                      type="email"
-                      className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
-                      value={form.email}
-                      onChange={(e) => updateField('email', e.target.value)}
-                      placeholder="email@company.com"
+                      type="text"
+                      className={`${styles.input} ${errors.username ? styles.inputError : ''}`}
+                      value={form.username}
+                      onChange={(e) => updateField('username', e.target.value)}
+                      placeholder="Ví dụ: nhanvienA"
                     />
-                    {errors.email && <span className={styles.fieldError}>{errors.email}</span>}
+                    {errors.username && <span className={styles.fieldError}>{errors.username}</span>}
                   </div>
 
                   <div className={styles.field}>
@@ -434,42 +415,6 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
                     {errors.password && <span className={styles.fieldError}>{errors.password}</span>}
                   </div>
 
-                  <div className={styles.field}>
-                    <label className={styles.label}>Số điện thoại</label>
-                    <input
-                      type="tel"
-                      className={styles.input}
-                      value={form.phone}
-                      onChange={(e) => updateField('phone', e.target.value)}
-                      placeholder="0901234567"
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label}>Mã nhân viên</label>
-                    <input
-                      type="text"
-                      className={styles.input}
-                      value={form.employeeCode}
-                      onChange={(e) => updateField('employeeCode', e.target.value)}
-                      placeholder="NV001"
-                    />
-                  </div>
-
-                  {/* ── Công việc ── */}
-                  <div className={styles.sectionTitle}>Công việc</div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label}>Chức vụ</label>
-                    <input
-                      type="text"
-                      className={styles.input}
-                      value={form.position}
-                      onChange={(e) => updateField('position', e.target.value)}
-                      placeholder="Nhân viên kinh doanh"
-                    />
-                  </div>
-
                   {canEditRole && (
                     <div className={styles.field}>
                       <label className={styles.label}>Vai trò hệ thống</label>
@@ -485,27 +430,17 @@ export function EmployeeFormModal({ isOpen, editingId, onClose, onSaved }: Emplo
                     </div>
                   )}
 
-                  <div className={styles.field}>
-                    <label className={styles.label}>Ngày vào làm</label>
-                    <input
-                      type="date"
-                      className={styles.input}
-                      value={form.hireDate}
-                      onChange={(e) => updateField('hireDate', e.target.value)}
-                    />
-                  </div>
-
                   {/* ── Chấm công ── */}
                   <div className={styles.sectionTitle}>Chấm công</div>
 
                   <div className={`${styles.field} ${styles.fullWidth}`}>
-                    <label className={styles.label}>Fingerprint / Staff ID</label>
+                    <label className={styles.label}>Face ID</label>
                     <input
                       type="number"
                       className={styles.input}
-                      value={form.fingerprintId}
-                      onChange={(e) => updateField('fingerprintId', e.target.value)}
-                      placeholder="ID trên máy chấm công (YunAtt staffNumber)"
+                      value={form.faceId}
+                      onChange={(e) => updateField('faceId', e.target.value)}
+                      placeholder="ID trên thiết bị chấm công"
                       min={0}
                     />
                   </div>

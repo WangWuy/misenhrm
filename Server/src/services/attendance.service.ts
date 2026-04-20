@@ -1,12 +1,9 @@
 import { Op } from "sequelize";
 import { AttendanceRecord, AttendanceStatus } from "../models/attendance-record.model";
 import { AttendanceLog } from "../models/attendance-log.model";
-import { EmployeeShiftAssignment } from "../models/employee-shift-assignment.model";
 import { User, UserStatus } from "../models/user.model";
 import { Device } from "../models/device.model";
-import { WorkSchedule } from "../models/work-schedule.model";
 import { AttendanceRecordCalculator } from "./attendance-record-calculator.service";
-import { EmployeeShiftAssignmentService } from "./employee-shift-assignment.service";
 import { AuditLogService } from "./audit-log.service";
 import { BadRequestError, NotFoundError } from "../errors";
 import { RequestAuditInfo } from "../utils/request-audit";
@@ -21,7 +18,6 @@ interface TimesheetQuery {
 interface DaySummaryEmployee {
   id: number;
   fullName: string;
-  employeeCode: string | null;
   avatarUrl: string | null;
   checkIn: Date | null;
   checkOut: Date | null;
@@ -53,27 +49,9 @@ interface EmployeeTimeline {
 interface BoardEmployee extends EmployeeTimeline {
   id: number;
   fullName: string;
-  employeeCode: string | null;
   avatarUrl: string | null;
 }
 
-interface ResolvedScheduleDay {
-  date: string;
-  isEmploymentDay: boolean;
-  assignmentType: "work" | "off";
-  isDayOff: boolean;
-  workScheduleId: number | null;
-  workScheduleName: string | null;
-  effectiveStartTime: string | null;
-  effectiveEndTime: string | null;
-  effectiveLunchStart: string | null;
-  effectiveLunchEnd: string | null;
-  overrideStartTime: string | null;
-  overrideEndTime: string | null;
-  overrideLunchStart: string | null;
-  overrideLunchEnd: string | null;
-  source: "default" | "assigned" | "override" | "inactive" | "off";
-}
 
 function formatTimeOnly(value: Date | string | null | undefined): string | null {
   if (!value) return null;
@@ -141,18 +119,20 @@ export class AttendanceService {
         ...roleWhere,
         ...this.buildEmploymentOverlapWhere(startDate, endDate),
       },
-      attributes: ["id", "fullName", "employeeCode", "avatarUrl", "hireDate", "resignDate"],
+      attributes: ["id", "fullName", "avatarUrl", "hireDate", "resignDate"],
       order: [["fullName", "ASC"]],
     }) as Promise<BoardEmployee[]>;
   }
 
-  private static async findLogsByFingerprintAndDate(fingerprintId: number, date: string) {
-    const startOfDay = new Date(`${date}T00:00:00`);
-    const endOfDay = new Date(`${date}T23:59:59`);
+  private static async findLogsByFingerprintAndDate(faceId: number, date: string) {
+    // Use explicit +07:00 boundaries, applying 06:00 AM cutoff for night shifts
+    const startOfDay = new Date(`${date}T06:00:00+07:00`);
+    const nextDate = new Date(new Date(date).getTime() + 24 * 3600 * 1000).toISOString().split('T')[0];
+    const endOfDay = new Date(`${nextDate}T05:59:59+07:00`);
 
     return AttendanceLog.findAll({
       where: {
-        fingerprintId,
+        faceId,
         timestamp: { [Op.between]: [startOfDay, endOfDay] },
       },
       order: [["timestamp", "ASC"]],
@@ -196,7 +176,7 @@ export class AttendanceService {
     const endDate = new Date(year, m, 0).toISOString().split("T")[0];
     const employee = await User.findOne({
       where: { id: userId, isDelete: false },
-      attributes: ["id", "fullName", "employeeCode", "avatarUrl", "hireDate", "resignDate"],
+      attributes: ["id", "fullName", "avatarUrl", "hireDate", "resignDate"],
     });
 
     const records = await AttendanceRecord.findAll({
@@ -235,14 +215,16 @@ export class AttendanceService {
 
   static async getEmployeeLogs(userId: number, date: string) {
     const user = await User.findByPk(userId);
-    if (!user?.fingerprintId) return [];
+    if (!user?.faceId) return [];
 
-    const startOfDay = new Date(`${date}T00:00:00`);
-    const endOfDay = new Date(`${date}T23:59:59`);
+    // Use explicit +07:00 boundaries, applying 06:00 AM cutoff for night shifts
+    const startOfDay = new Date(`${date}T06:00:00+07:00`);
+    const nextDate = new Date(new Date(date).getTime() + 24 * 3600 * 1000).toISOString().split('T')[0];
+    const endOfDay = new Date(`${nextDate}T05:59:59+07:00`);
 
     const logs = await AttendanceLog.findAll({
       where: {
-        fingerprintId: user.fingerprintId,
+        faceId: user.faceId,
         timestamp: { [Op.between]: [startOfDay, endOfDay] },
       },
       include: [{ model: Device, as: "device", attributes: ["id", "name"] }],
@@ -263,12 +245,6 @@ export class AttendanceService {
     date: string,
     existingRecord: AttendanceRecord | null
   ): Promise<boolean> {
-    const resolvedAssignment = await EmployeeShiftAssignmentService.getEffectiveScheduleForDate(employee.id, date);
-    if (resolvedAssignment.assignmentType === "off") {
-      return this.upsertDayOffRecord(employee.id, date, existingRecord);
-    }
-    const schedule = resolvedAssignment;
-
     if (existingRecord && !existingRecord.autoGenerated) {
       const checkInTime = formatTimeOnly(existingRecord.checkIn);
       if (!checkInTime) {
@@ -277,7 +253,6 @@ export class AttendanceService {
 
       const recalculated = AttendanceRecordCalculator.calculateFromTimes(
         date,
-        schedule,
         checkInTime,
         formatTimeOnly(existingRecord.checkOut)
       );
@@ -292,7 +267,7 @@ export class AttendanceService {
       return true;
     }
 
-    if (!employee.fingerprintId) {
+    if (!employee.faceId) {
       if (existingRecord?.autoGenerated) {
         await existingRecord.destroy();
         return true;
@@ -300,7 +275,7 @@ export class AttendanceService {
       return false;
     }
 
-    const logs = await this.findLogsByFingerprintAndDate(employee.fingerprintId, date);
+    const logs = await this.findLogsByFingerprintAndDate(employee.faceId, date);
     if (logs.length === 0) {
       if (existingRecord?.autoGenerated) {
         await existingRecord.destroy();
@@ -309,7 +284,7 @@ export class AttendanceService {
       return false;
     }
 
-    const processed = AttendanceRecordCalculator.calculateFromLogs(date, logs, schedule);
+    const processed = AttendanceRecordCalculator.calculateFromLogs(date, logs);
     await AttendanceRecord.upsert({
       userId: employee.id,
       date: processed.date,
@@ -332,7 +307,7 @@ export class AttendanceService {
 
     const employee = await User.findOne({
       where: { id: employeeId, isDelete: false },
-      attributes: ["id", "fullName", "fingerprintId", "hireDate", "resignDate"],
+      attributes: ["id", "fullName", "faceId", "hireDate", "resignDate"],
     });
     if (!employee) {
       throw new NotFoundError("Nhân viên không tồn tại");
@@ -387,12 +362,6 @@ export class AttendanceService {
       throw new BadRequestError("Ngày công nằm ngoài thời gian làm việc của nhân viên");
     }
 
-    const resolvedAssignment = await EmployeeShiftAssignmentService.resolveSchedule(employeeId, date);
-    if (resolvedAssignment.assignmentType === "off") {
-      throw new BadRequestError("Ngày này đang được đánh dấu là ngày nghỉ. Hãy bỏ ngày nghỉ trước khi sửa công");
-    }
-    const schedule = resolvedAssignment;
-
     const existingRecord = await AttendanceRecord.findOne({
       where: { userId: employeeId, date },
     });
@@ -404,7 +373,6 @@ export class AttendanceService {
 
     const calculated = AttendanceRecordCalculator.calculateFromTimes(
       date,
-      schedule,
       finalCheckInTime,
       input.checkOutTime
     );
@@ -517,7 +485,6 @@ export class AttendanceService {
         employee: {
           id: employee.id,
           fullName: employee.fullName,
-          employeeCode: employee.employeeCode,
           avatarUrl: employee.avatarUrl ?? null,
         },
         days,
@@ -544,143 +511,8 @@ export class AttendanceService {
     return { month, daysInMonth, timesheet: filteredTimesheet };
   }
 
-  static async getScheduleBoard(query: Omit<TimesheetQuery, "status">) {
-    const { month, name, role } = query;
-    const { year, monthNumber, startDate, endDate, daysInMonth } = this.buildMonthRange(month);
-    const employees = await this.findBoardEmployees(startDate, endDate, name, role);
 
-    const assignments = await EmployeeShiftAssignment.findAll({
-      where: {
-        userId: { [Op.in]: employees.map((employee) => employee.id) },
-        date: { [Op.between]: [startDate, endDate] },
-        isDelete: false,
-      },
-      include: [
-        {
-          model: WorkSchedule,
-          as: "workSchedule",
-          attributes: [
-            "id",
-            "name",
-            "startTime",
-            "endTime",
-            "lunchStart",
-            "lunchEnd",
-            "lunchPaid",
-            "graceMinutes",
-            "checkoutGraceMinutes",
-            "missingCheckoutReminderEnabled",
-            "missingCheckoutReminderTime",
-            "isDefault",
-          ],
-        },
-      ],
-      order: [["date", "ASC"]],
-    });
 
-    const defaultSchedule = await WorkSchedule.findOne({
-      where: { isDefault: true, isDelete: false },
-    });
-    if (!defaultSchedule) {
-      throw new NotFoundError("Không tìm thấy ca làm việc mặc định");
-    }
-
-    const assignmentsByUserAndDate = new Map<string, EmployeeShiftAssignment & { workSchedule?: WorkSchedule | null }>();
-    assignments.forEach((assignment) => {
-      assignmentsByUserAndDate.set(`${assignment.userId}:${assignment.date}`, assignment as EmployeeShiftAssignment & { workSchedule?: WorkSchedule | null });
-    });
-
-    const timesheet = employees.map((employee) => {
-      const days: ResolvedScheduleDay[] = Array.from({ length: daysInMonth }, (_, index) => {
-        const dateStr = `${year}-${String(monthNumber).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`;
-        if (!this.isWithinEmploymentDate(dateStr, employee)) {
-          return {
-            date: dateStr,
-            isEmploymentDay: false,
-            assignmentType: "work" as const,
-            isDayOff: false,
-            workScheduleId: null,
-            workScheduleName: null,
-            effectiveStartTime: null,
-            effectiveEndTime: null,
-            effectiveLunchStart: null,
-            effectiveLunchEnd: null,
-            overrideStartTime: null,
-            overrideEndTime: null,
-            overrideLunchStart: null,
-            overrideLunchEnd: null,
-            source: "inactive",
-          };
-        }
-
-        const assignment = assignmentsByUserAndDate.get(`${employee.id}:${dateStr}`);
-        if (assignment?.assignmentType === "off") {
-          return {
-            date: dateStr,
-            isEmploymentDay: true,
-            assignmentType: "off" as const,
-            isDayOff: true,
-            workScheduleId: null,
-            workScheduleName: "Ngày nghỉ",
-            effectiveStartTime: null,
-            effectiveEndTime: null,
-            effectiveLunchStart: null,
-            effectiveLunchEnd: null,
-            overrideStartTime: null,
-            overrideEndTime: null,
-            overrideLunchStart: null,
-            overrideLunchEnd: null,
-            source: "off" as const,
-          };
-        }
-
-        const schedule = assignment?.workSchedule || defaultSchedule;
-        const source = assignment
-          ? assignment.overrideStartTime
-            || assignment.overrideEndTime
-            || assignment.overrideLunchStart
-            || assignment.overrideLunchEnd
-            ? "override"
-            : "assigned"
-          : "default";
-
-        return {
-          date: dateStr,
-          isEmploymentDay: true,
-          assignmentType: "work",
-          isDayOff: false,
-          workScheduleId: schedule.id,
-          workScheduleName: schedule.name,
-          effectiveStartTime: assignment?.overrideStartTime || schedule.startTime,
-          effectiveEndTime: assignment?.overrideEndTime || schedule.endTime,
-          effectiveLunchStart: assignment?.overrideLunchStart || schedule.lunchStart || null,
-          effectiveLunchEnd: assignment?.overrideLunchEnd || schedule.lunchEnd || null,
-          overrideStartTime: assignment?.overrideStartTime ?? null,
-          overrideEndTime: assignment?.overrideEndTime ?? null,
-          overrideLunchStart: assignment?.overrideLunchStart ?? null,
-          overrideLunchEnd: assignment?.overrideLunchEnd ?? null,
-          source,
-        };
-      });
-
-      return {
-        employee: {
-          id: employee.id,
-          fullName: employee.fullName,
-          employeeCode: employee.employeeCode,
-          avatarUrl: employee.avatarUrl ?? null,
-        },
-        days,
-      };
-    });
-
-    return { month, daysInMonth, timesheet };
-  }
-
-  /**
-   * Trả về trạng thái tất cả nhân viên trong một ngày cụ thể.
-   * Dùng cho filter "ngày cụ thể" và "bất thường hôm nay".
-   */
   static async getDaySummary(date: string, options?: { role?: number }): Promise<{
     date: string;
     employees: DaySummaryEmployee[];
@@ -694,7 +526,7 @@ export class AttendanceService {
         ...roleWhere,
         ...this.buildEmploymentOverlapWhere(date, date),
       },
-      attributes: ["id", "fullName", "employeeCode", "avatarUrl"],
+      attributes: ["id", "fullName", "avatarUrl"],
     });
 
     const dayRecords = await AttendanceRecord.findAll({
@@ -710,7 +542,6 @@ export class AttendanceService {
       return {
         id: emp.id,
         fullName: emp.fullName,
-        employeeCode: emp.employeeCode ?? null,
         avatarUrl: (emp as any).avatarUrl ?? null,
         checkIn: record?.checkIn ?? null,
         checkOut: record?.checkOut ?? null,
@@ -732,69 +563,11 @@ export class AttendanceService {
     return { date, employees, summary };
   }
 
-  static async getMyScheduleBoard(userId: number, month: string) {
-    const [year, m] = month.split("-").map(Number);
-    const monthNumber = m;
-    const daysInMonth = new Date(year, monthNumber, 0).getDate();
-    const startDate = `${year}-${String(monthNumber).padStart(2, "0")}-01`;
-    const endDate = `${year}-${String(monthNumber).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
-
-    const employee = await User.findOne({
-      where: { id: userId, isDelete: false },
-      attributes: ["id", "fullName", "employeeCode", "avatarUrl", "hireDate", "resignDate"],
-    });
-    if (!employee) throw new NotFoundError("Không tìm thấy nhân viên");
-
-    const assignments = await EmployeeShiftAssignment.findAll({
-      where: {
-        userId,
-        date: { [Op.between]: [startDate, endDate] },
-        isDelete: false,
-      },
-      include: [
-        {
-          model: WorkSchedule,
-          as: "workSchedule",
-          attributes: [
-            "id", "name", "startTime", "endTime",
-            "lunchStart", "lunchEnd", "lunchPaid",
-            "graceMinutes", "checkoutGraceMinutes",
-            "missingCheckoutReminderEnabled", "missingCheckoutReminderTime", "isDefault",
-          ],
-        },
-      ],
-      order: [["date", "ASC"]],
-    });
-
-    const defaultSchedule = await WorkSchedule.findOne({ where: { isDefault: true, isDelete: false } });
-    if (!defaultSchedule) throw new NotFoundError("Không tìm thấy ca làm việc mặc định");
-
-    const assignmentByDate = new Map<string, EmployeeShiftAssignment & { workSchedule?: WorkSchedule | null }>();
-    assignments.forEach((a) => { assignmentByDate.set(a.date, a as EmployeeShiftAssignment & { workSchedule?: WorkSchedule | null }); });
-
-    const days: ResolvedScheduleDay[] = Array.from({ length: daysInMonth }, (_, index) => {
-      const dateStr = `${year}-${String(monthNumber).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`;
-      if (!this.isWithinEmploymentDate(dateStr, employee)) {
-        return { date: dateStr, isEmploymentDay: false, assignmentType: "work" as const, isDayOff: false, workScheduleId: null, workScheduleName: null, effectiveStartTime: null, effectiveEndTime: null, effectiveLunchStart: null, effectiveLunchEnd: null, overrideStartTime: null, overrideEndTime: null, overrideLunchStart: null, overrideLunchEnd: null, source: "inactive" as const };
-      }
-      const assignment = assignmentByDate.get(dateStr);
-      if (assignment?.assignmentType === "off") {
-        return { date: dateStr, isEmploymentDay: true, assignmentType: "off" as const, isDayOff: true, workScheduleId: null, workScheduleName: "Ngày nghỉ", effectiveStartTime: null, effectiveEndTime: null, effectiveLunchStart: null, effectiveLunchEnd: null, overrideStartTime: null, overrideEndTime: null, overrideLunchStart: null, overrideLunchEnd: null, source: "off" as const };
-      }
-      const schedule = assignment?.workSchedule || defaultSchedule;
-      const source = assignment ? (assignment.overrideStartTime || assignment.overrideEndTime || assignment.overrideLunchStart || assignment.overrideLunchEnd ? "override" : "assigned") : "default";
-      return { date: dateStr, isEmploymentDay: true, assignmentType: "work" as const, isDayOff: false, workScheduleId: schedule.id, workScheduleName: schedule.name, effectiveStartTime: assignment?.overrideStartTime || schedule.startTime, effectiveEndTime: assignment?.overrideEndTime || schedule.endTime, effectiveLunchStart: assignment?.overrideLunchStart || schedule.lunchStart || null, effectiveLunchEnd: assignment?.overrideLunchEnd || schedule.lunchEnd || null, overrideStartTime: assignment?.overrideStartTime ?? null, overrideEndTime: assignment?.overrideEndTime ?? null, overrideLunchStart: assignment?.overrideLunchStart ?? null, overrideLunchEnd: assignment?.overrideLunchEnd ?? null, source };
-    });
-
-    return {
-      month,
-      daysInMonth,
-      timesheet: [{ employee: { id: employee.id, fullName: employee.fullName, employeeCode: employee.employeeCode, avatarUrl: (employee as any).avatarUrl ?? null }, days }],
-    };
-  }
-
   static async getTodayDashboard(): Promise<TodayDashboard> {
-    const today = new Date().toISOString().split("T")[0];
+    // Determine business today (cutoff at 06:00 AM)
+    const now = new Date(new Date().getTime() + 7 * 3600 * 1000);
+    now.setHours(now.getHours() - 6);
+    const today = now.toISOString().split("T")[0];
 
     const activeEmployees = await User.findAll({
       where: {

@@ -4,6 +4,17 @@
   @include ds.admin-page;
 }
 
+// ── Actions ──
+.actions {
+  display: flex;
+  gap: ds.$space-2;
+}
+
+.btnSync {
+  @include ds.btn-secondary;
+  font-size: ds.$font-size-xs;
+}
+
 .btnCreate {
   @include ds.admin-create-button;
   font-size: ds.$font-size-xs;
@@ -35,6 +46,14 @@
   &.active {
     color: ds.$brand-600;
     border-bottom-color: ds.$brand-600;
+  }
+
+  &.tabDeleted {
+    color: ds.$error-text-dark;
+    &.active {
+      color: ds.$error-text-dark;
+      border-bottom-color: ds.$error-text-dark;
+    }
   }
 }
 
@@ -202,4 +221,173 @@
   text-align: center;
   padding: ds.$space-10 !important;
   color: ds.$text-tertiary;
+}
+
+// ── Deleted Tab ──
+.deletedRow {
+  opacity: 0.75;
+  td { text-decoration: none; }
+  &:hover { opacity: 1; background: rgba(ds.$error, 0.04) !important; }
+}
+
+.deletedEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: ds.$space-16;
+  gap: ds.$space-3;
+  color: ds.$text-tertiary;
+
+  p { font-size: ds.$font-size-sm; margin: 0; }
+}
+
+.deletedEmptyIcon {
+  font-size: 40px;
+  opacity: 0.5;
+}
+
+.rowActions {
+  display: flex;
+  gap: ds.$space-2;
+  justify-content: flex-end;
+}
+
+.btnRollback {
+  padding: ds.$space-1 ds.$space-3;
+  border-radius: ds.$radius-md;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  cursor: pointer;
+  border: 1px solid ds.$brand-300;
+  background: rgba(ds.$brand-500, 0.08);
+  color: ds.$brand-700;
+  transition: all ds.$transition-fast;
+  white-space: nowrap;
+
+  &:hover {
+    background: ds.$brand-50;
+    border-color: ds.$brand-500;
+  }
+}
+
+.btnHardDelete {
+  padding: ds.$space-1 ds.$space-3;
+  border-radius: ds.$radius-md;
+  font-size: ds.$font-size-xs;
+  font-weight: ds.$font-weight-medium;
+  cursor: pointer;
+  border: 1px solid rgba(ds.$error, 0.3);
+  background: rgba(ds.$error, 0.08);
+  color: ds.$error-text-dark;
+  transition: all ds.$transition-fast;
+  white-space: nowrap;
+
+  &:hover {
+    background: rgba(ds.$error, 0.15);
+    border-color: ds.$error;
+  }
+}
+
+// ── Confirm Dialog ──
+.dialogOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dialog {
+  background: ds.$surface-card;
+  border-radius: ds.$radius-xl;
+  padding: ds.$space-8;
+  width: 400px;
+  max-width: 90vw;
+  box-shadow: ds.$shadow-xl;
+  text-align: center;
+  animation: slideUp 0.2s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.dialogIcon {
+  font-size: 40px;
+  margin-bottom: ds.$space-3;
+}
+
+.dialogTitle {
+  font-size: ds.$font-size-lg;
+  font-weight: ds.$font-weight-semibold;
+  color: ds.$text-primary;
+  margin: 0 0 ds.$space-2;
+}
+
+.dialogDesc {
+  font-size: ds.$font-size-sm;
+  color: ds.$text-secondary;
+  margin: 0 0 ds.$space-6;
+  line-height: 1.6;
+}
+
+.dialogActions {
+  display: flex;
+  gap: ds.$space-3;
+  justify-content: center;
+}
+
+.btnCancel {
+  padding: ds.$space-2 ds.$space-5;
+  border-radius: ds.$radius-md;
+  border: 1px solid ds.$border-default;
+  background: transparent;
+  color: ds.$text-secondary;
+  font-size: ds.$font-size-sm;
+  cursor: pointer;
+  transition: all ds.$transition-fast;
+
+  &:hover { background: ds.$surface-hover; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.btnConfirmRollback {
+  padding: ds.$space-2 ds.$space-5;
+  border-radius: ds.$radius-md;
+  border: none;
+  background: ds.$brand-600;
+  color: #fff;
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  cursor: pointer;
+  transition: all ds.$transition-fast;
+
+  &:hover { background: ds.$brand-700; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.btnConfirmHardDelete {
+  padding: ds.$space-2 ds.$space-5;
+  border-radius: ds.$radius-md;
+  border: none;
+  background: ds.$error;
+  color: #fff;
+  font-size: ds.$font-size-sm;
+  font-weight: ds.$font-weight-medium;
+  cursor: pointer;
+  transition: all ds.$transition-fast;
+
+  &:hover { filter: brightness(0.9); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
 }

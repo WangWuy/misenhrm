@@ -13,8 +13,8 @@ export default function LoginPage() {
   const router = useRouter();
 
   const QUICK_ACCOUNTS = [
-    { label: 'Quản lý', email: 'admin@misenhr.com', password: 'Admin@123' },
-    { label: 'Nhân viên', email: 'huy@misenhr.com', password: 'Huy@123' },
+    { label: 'Quản lý', username: 'admin', password: 'Admin@123' },
+    { label: 'Nhân viên', username: 'nhanvien', password: 'Huy@123' },
   ] as const;
 
   const [identifier, setIdentifier] = useState('');
@@ -35,7 +35,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier || !password) {
-      setError('Vui lòng nhập email và mật khẩu');
+      setError('Vui lòng nhập tên đăng nhập và mật khẩu');
       return;
     }
 
@@ -100,13 +100,13 @@ export default function LoginPage() {
             )}
 
             <div className={styles.field}>
-              <label htmlFor="identifier">Email hoặc tên đăng nhập</label>
+              <label htmlFor="identifier">Tên đăng nhập</label>
               <input
                 id="identifier"
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="name@company.com"
+                placeholder="Ví dụ: admin123"
                 autoComplete="username"
                 autoFocus
               />
@@ -165,16 +165,16 @@ export default function LoginPage() {
                 <div className={styles.quickLoginBtns}>
                   {QUICK_ACCOUNTS.map((acc) => (
                     <button
-                      key={acc.email}
+                      key={acc.username}
                       type="button"
                       className={styles.quickLoginBtn}
                       onClick={() => {
-                        setIdentifier(acc.email);
+                        setIdentifier(acc.username);
                         setPassword(acc.password);
                       }}
                     >
                       {acc.label}
-                      <span className={styles.quickLoginEmail}>{acc.email}</span>
+                      <span className={styles.quickLoginEmail}>{acc.username}</span>
                     </button>
                   ))}
                 </div>

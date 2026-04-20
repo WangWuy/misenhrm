@@ -69,12 +69,12 @@ router.get('/me', requireAuth, async (req: Request, res: Response, next: NextFun
 
 /**
  * PUT /api/auth/profile
- * Update current user's profile (fullName, phone, email)
+ * Update current user's profile (fullName, phone, username)
  */
 router.put('/profile', requireAuth, validateBody(updateProfileSchema), async (req: Request, res: Response, next: NextFunction) => {
     try {
         const userId = (req as any).user.id;
-        const { fullName, phone, email } = req.body;
+        const { fullName, phone, username } = req.body;
 
         const user = await User.findByPk(userId);
         if (!user || user.isDelete) {
@@ -85,21 +85,21 @@ router.put('/profile', requireAuth, validateBody(updateProfileSchema), async (re
         if (fullName !== undefined) updates.fullName = fullName;
         if (phone !== undefined) updates.phone = phone;
 
-        if (email !== undefined) {
+        if (username !== undefined) {
             const existingUser = await User.findOne({
                 where: {
                     id: { [Op.ne]: userId },
-                    email,
+                    username,
                     isDelete: false,
                 },
                 attributes: ['id'],
             });
 
             if (existingUser) {
-                return res.status(400).json({ success: false, message: 'Email đã được sử dụng' });
+                return res.status(400).json({ success: false, message: 'Tên đăng nhập đã được sử dụng' });
             }
 
-            updates.email = email;
+            updates.username = username;
         }
 
         await user.update(updates);

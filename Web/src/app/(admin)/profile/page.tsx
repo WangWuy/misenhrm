@@ -10,12 +10,11 @@ import styles from './page.module.scss';
 
 interface UserProfile {
   id: number;
+  username: string;
   fullName: string;
-  email: string;
   phone: string | null;
   role: number;
-  position: string | null;
-  employeeCode: string | null;
+  faceId: number | null;
   avatarUrl: string | null;
 }
 
@@ -50,7 +49,6 @@ export default function ProfilePage() {
   // Profile form
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -74,7 +72,6 @@ export default function ProfilePage() {
         setProfile(user);
         setFullName(user.fullName || '');
         setPhone(user.phone || '');
-        setEmail(user.email || '');
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -117,23 +114,11 @@ export default function ProfilePage() {
   };
 
   const handleProfileSave = async () => {
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail) {
-      setProfileMsg({ type: 'error', text: 'Email là bắt buộc' });
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setProfileMsg({ type: 'error', text: 'Email không hợp lệ' });
-      return;
-    }
-
     setSaving(true);
     setProfileMsg(null);
     try {
-      const res = await api.put('/auth/profile', { fullName, phone, email: trimmedEmail });
+      const res = await api.put('/auth/profile', { fullName, phone });
       setProfile(res.data.data);
-      setEmail(res.data.data?.email || trimmedEmail);
       await refreshUser();
       setProfileMsg({ type: 'success', text: '✅ Cập nhật thông tin thành công' });
     } catch (error: unknown) {
@@ -186,7 +171,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      <TopBar title="Thông tin cá nhân" subtitle={profile?.email} />
+      <TopBar title="Thông tin cá nhân" subtitle={profile?.username} />
       <div className={styles.page}>
         {/* Avatar Card */}
         <div className={styles.card}>
@@ -243,27 +228,15 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className={styles.row}>
-            <div className={styles.field}>
-              <label className={styles.label}>Số điện thoại</label>
-              <input
-                type="tel"
-                className={styles.input}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0901234567"
-              />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label}>Email</label>
-              <input
-                type="email"
-                className={styles.input}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@company.com"
-              />
-            </div>
+          <div className={styles.field}>
+            <label className={styles.label}>Số điện thoại</label>
+            <input
+              type="tel"
+              className={styles.input}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0901234567"
+            />
           </div>
 
           <div className={styles.row}>
@@ -277,11 +250,11 @@ export default function ProfilePage() {
               />
             </div>
             <div className={styles.field}>
-              <label className={styles.label}>Mã nhân viên</label>
+              <label className={styles.label}>Face ID</label>
               <input
                 type="text"
                 className={`${styles.input} ${styles.readOnly}`}
-                value={profile?.employeeCode || '--'}
+                value={profile?.faceId ?? '--'}
                 readOnly
               />
             </div>

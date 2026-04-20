@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { href: '/dashboard', icon: '📊', label: 'Tổng quan' },
   { href: '/attendance', icon: '⏱️', label: 'Chấm công' },
   { href: '/employees', icon: '👥', label: 'Nhân viên' },
-  { href: '/devices', icon: '📡', label: 'Thiết bị' },
+  // { href: '/devices', icon: '📡', label: 'Thiết bị' }, // HIDDEN AS PER REQUEST
   { href: '/profile', icon: '👤', label: 'Hồ sơ' },
   { href: '/settings', icon: '⚙️', label: 'Cài đặt' },
 ];
