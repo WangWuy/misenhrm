@@ -18,7 +18,9 @@ function formatTimeOnly(value: Date | string | null | undefined): string {
   if (!value) return '--:--';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '--:--';
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  // Convert to Vietnam timezone (UTC+7) to avoid server timezone dependency
+  const vnTime = new Date(date.getTime() + 7 * 3600_000);
+  return `${String(vnTime.getUTCHours()).padStart(2, '0')}:${String(vnTime.getUTCMinutes()).padStart(2, '0')}`;
 }
 
 function formatMinutes(totalMinutes: number | null): string {
@@ -38,7 +40,9 @@ export class ExportService {
    */
   static async generateTimesheetExcel(month: string): Promise<Buffer> {
     const { daysInMonth, timesheet } = await AttendanceService.getTimesheet({ month });
-    const todayDate = new Date().toISOString().split('T')[0];
+    // Use Vietnam timezone for "today" comparison
+    const vnNow = new Date(new Date().getTime() + 7 * 3600_000);
+    const todayDate = vnNow.toISOString().split('T')[0];
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "MisenHR";

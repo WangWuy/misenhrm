@@ -57,7 +57,9 @@ function formatTimeOnly(value: Date | string | null | undefined): string | null 
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  // Convert to Vietnam timezone (UTC+7) to avoid server timezone dependency
+  const vnTime = new Date(date.getTime() + 7 * 3600_000);
+  return `${String(vnTime.getUTCHours()).padStart(2, "0")}:${String(vnTime.getUTCMinutes()).padStart(2, "0")}`;
 }
 
 export class AttendanceService {
